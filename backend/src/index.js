@@ -1,6 +1,8 @@
 import cors from 'cors';
 import dotenv from 'dotenv';
 import express from 'express';
+import authRouter from './routes/auth.js';
+import grievancesRouter from './routes/grievances.js';
 
 dotenv.config();
 
@@ -28,6 +30,9 @@ app.get('/health', (_req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
+
+app.use('/api/auth', authRouter);
+app.use('/api/grievances', grievancesRouter);
 
 app.listen(PORT, () => {
   console.log(`JanMitra backend listening on http://localhost:${PORT}`);
