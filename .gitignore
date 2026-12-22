@@ -41,7 +41,6 @@ pnpm-debug.log*
 Thumbs.db
 .vscode/
 .idea/
-=======
 # Logs
 logs
 *.log
