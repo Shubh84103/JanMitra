@@ -1,5 +1,6 @@
 # JanMitra
 
+
 **AI-Assisted Citizen Grievance Classification and Routing**
 
 JanMitra is a modular hackathon project designed so three developers can build the **Frontend**, **Backend**, and **AI Service** independently on separate GitHub branches.
@@ -78,7 +79,6 @@ uvicorn app.main:app --reload --port 8000
 - Health check: `GET http://localhost:8000/health`
 - Interactive API docs: `http://localhost:8000/docs`
 
----
 
 ## Team Git Workflow (3 Parallel Branches)
 
@@ -86,3 +86,6 @@ uvicorn app.main:app --reload --port 8000
 - `feat/frontend` — changes scoped to `frontend/`
 - `feat/backend` — changes scoped to `backend/`
 - `feat/ai-service` — changes scoped to `ai-service/`
+
+Digital Public Infrastructure powered by AI
+ ffa568474a08824871bc9f033a4fcd30565df3d7
