@@ -214,6 +214,74 @@
   margin-top: -0.35rem;
 }
 
+.auth-otp-actions-split {
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.auth-duplicate-action {
+  margin-top: 0.45rem;
+}
+
+.auth-stepper {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.auth-step {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.auth-step-dot {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.auth-step-active {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-soft);
+  color: var(--color-primary-dark);
+}
+
+.auth-step-active .auth-step-dot {
+  background: var(--color-accent);
+  color: var(--color-primary-dark);
+}
+
+.auth-step-done {
+  border-color: #b4d6c2;
+  color: var(--color-primary-dark);
+}
+
+.auth-step-done .auth-step-dot {
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
 .auth-send-otp-btn {
   padding: 0.55rem 1.05rem;
   font-size: 0.875rem;

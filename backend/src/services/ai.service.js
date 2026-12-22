@@ -2,7 +2,7 @@ const ALLOWED_PRIORITIES = ['low', 'medium', 'high', 'critical'];
 
 function getAiConfig() {
   const baseUrl = (process.env.AI_SERVICE_URL || 'http://localhost:8000').trim().replace(/\/+$/, '');
-  const classifyPath = (process.env.AI_SERVICE_CLASSIFY_PATH || '/api/v1/classify').trim();
+  const classifyPath = (process.env.AI_SERVICE_CLASSIFY_PATH || '/api/ai/analyze').trim();
   const parsedTimeout = Number(process.env.AI_SERVICE_TIMEOUT_MS || 5000);
   const timeoutMs = Number.isFinite(parsedTimeout) && parsedTimeout > 0 ? parsedTimeout : 5000;
   const apiKey = process.env.AI_SERVICE_API_KEY?.trim() || null;
@@ -53,10 +53,26 @@ export function validateAiClassificationResponse(payload) {
       ? payload.recommended_department.trim()
       : null;
 
-  const explanation =
-    typeof payload.explanation === 'string' && payload.explanation.trim()
-      ? payload.explanation.trim().slice(0, 2000)
-      : null;
+  let explanation = null;
+  if (typeof payload.explanation === 'string' && payload.explanation.trim()) {
+    explanation = payload.explanation.trim().slice(0, 2000);
+  } else if (payload.explanation && typeof payload.explanation === 'object' && !Array.isArray(payload.explanation)) {
+    const summary =
+      typeof payload.explanation.overall_summary === 'string' &&
+      payload.explanation.overall_summary.trim()
+        ? payload.explanation.overall_summary.trim()
+        : [
+            payload.explanation.category_explanation,
+            payload.explanation.priority_explanation,
+            payload.explanation.department_explanation,
+          ]
+            .filter((v) => typeof v === 'string' && v.trim())
+            .join(' ')
+            .trim();
+    if (summary) {
+      explanation = summary.slice(0, 2000);
+    }
+  }
 
   return {
     valid: true,

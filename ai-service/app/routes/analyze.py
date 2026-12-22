@@ -16,9 +16,10 @@ from app.services.classifier import classify_complaint
 from app.services.department_router import route_from_classification
 from app.services.duplicate_detector import (
     DEFAULT_SIMILARITY_THRESHOLD,
-    detect_duplicate_complaints,
+    detect_semantic_duplicate_complaints,
 )
 from app.services.explanation_engine import generate_explanation
+from app.services.fraud_screener import screen_grievance_risk
 from app.services.language_processor import process_complaint_language
 from app.services.priority_engine import predict_priority
 
@@ -65,7 +66,16 @@ def analyze_complaint(payload: AnalyzeComplaintRequest) -> AnalyzeComplaintRespo
         duplicate_result = None
         if payload.existing_complaints is not None:
             existing_records = [
-                {"id": item.id, "description": item.description}
+                {
+                    "id": item.id,
+                    "title": item.title,
+                    "description": item.description,
+                    "category": item.category,
+                    "status": item.status,
+                    "latitude": item.latitude,
+                    "longitude": item.longitude,
+                    "submitted_at": item.submitted_at,
+                }
                 for item in payload.existing_complaints
             ]
             threshold = (
@@ -73,13 +83,33 @@ def analyze_complaint(payload: AnalyzeComplaintRequest) -> AnalyzeComplaintRespo
                 if payload.duplicate_threshold is not None
                 else DEFAULT_SIMILARITY_THRESHOLD
             )
-            duplicate_result = detect_duplicate_complaints(
-                analysis_text,
-                existing_records,
+            duplicate_result = detect_semantic_duplicate_complaints(
+                title=payload.title,
+                description=analysis_text,
+                category=payload.claimed_category,
+                latitude=payload.latitude,
+                longitude=payload.longitude,
+                submitted_at=payload.submitted_at,
+                existing_complaints=existing_records,
                 threshold=threshold,
             )
 
-        # 6. Deterministic explanation aggregation (no generative AI/LLM).
+        # 6. Suspicious / risk screening (human-in-the-loop only).
+        screening_result = screen_grievance_risk(
+            title=payload.title,
+            description=payload.description,
+            claimed_category=payload.claimed_category,
+            predicted_category=classification_result.predicted_category,
+            classifier_confidence=classification_result.confidence,
+            latitude=payload.latitude,
+            longitude=payload.longitude,
+            city=payload.city,
+            submitted_at=payload.submitted_at,
+            image_metadata=payload.image_metadata,
+            reporter_history=payload.reporter_history,
+        )
+
+        # 7. Deterministic explanation aggregation (no generative AI/LLM).
         explanation_result = generate_explanation(
             classifier_result=classification_result,
             priority_result=priority_result,
@@ -97,6 +127,7 @@ def analyze_complaint(payload: AnalyzeComplaintRequest) -> AnalyzeComplaintRespo
             evaluated=True,
             status=duplicate_result.status,
             is_duplicate=duplicate_result.is_duplicate,
+            possible_duplicate=duplicate_result.possible_duplicate,
             highest_similarity=duplicate_result.highest_similarity,
             threshold=duplicate_result.threshold,
             compared_count=duplicate_result.compared_count,
@@ -104,19 +135,32 @@ def analyze_complaint(payload: AnalyzeComplaintRequest) -> AnalyzeComplaintRespo
             similar_complaints=[
                 SimilarComplaintResponse(
                     id=str(item["id"]),
+                    title=item.get("title"),
+                    status=item.get("status"),
                     similarity=item["similarity"],
+                    dense_similarity=item.get("dense_similarity"),
+                    distance_km=item.get("distance_km"),
                     shared_terms=item.get("shared_terms", []),
+                    shared_concepts=item.get("shared_concepts", []),
+                    explanation=item.get("explanation"),
                 )
                 for item in duplicate_result.similar_complaints
             ],
+            warning_message=duplicate_result.warning_message,
             method=duplicate_result.method,
             explanation=duplicate_result.explanation,
+            uses_dense_embeddings=duplicate_result.uses_dense_embeddings,
+            fallback_used=duplicate_result.fallback_used,
+            dense_embedding_status=duplicate_result.dense_embedding_status,
+            dense_embedding_model=duplicate_result.dense_embedding_model,
+            dense_embedding_error=duplicate_result.dense_embedding_error,
         )
     else:
         duplicate_response = DuplicateAnalysisResponse(
             evaluated=False,
             status="not_requested",
             is_duplicate=False,
+            possible_duplicate=False,
             highest_similarity=0.0,
             threshold=None,
             compared_count=0,
@@ -169,6 +213,7 @@ def analyze_complaint(payload: AnalyzeComplaintRequest) -> AnalyzeComplaintRespo
         confidence=classification_result.confidence,
         confidence_type=classification_result.confidence_type,
         duplicate=duplicate_response,
+        suspicious_screening=screening_result.to_dict(),
         language=language_response,
         explanation=explanation_response,
         methods={
@@ -179,6 +224,7 @@ def analyze_complaint(payload: AnalyzeComplaintRequest) -> AnalyzeComplaintRespo
             "duplicate_detector": (
                 duplicate_result.method if duplicate_result is not None else None
             ),
+            "fraud_screener": screening_result.method,
             "explanation_engine": explanation_result.method,
         },
     )

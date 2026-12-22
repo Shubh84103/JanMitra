@@ -9,6 +9,7 @@ import HodLoginPage from './components/HodLoginPage.jsx'
 import LanguageSelectionScreen from './components/LanguageSelectionScreen.jsx'
 import LanguageSwitcher from './components/LanguageSwitcher.jsx'
 import OfficialLoginPage from './components/OfficialLoginPage.jsx'
+import OfficialReviewPortal from './components/official/OfficialReviewPortal.jsx'
 import { useLanguage } from './i18n/LanguageContext.jsx'
 import { clearOfficialSession, getOfficialSession } from './utils/authApi.js'
 
@@ -18,6 +19,7 @@ const HASH_TO_VIEW = {
   '#register': 'citizen-register',
   '#official-login': 'official-login',
   '#hod-login': 'hod-login',
+  '#official-review': 'official-review',
   '#dashboard': 'dashboard',
   '#official-dashboard': 'official-dashboard',
   '#hod-dashboard': 'hod-dashboard',
@@ -30,6 +32,7 @@ const VIEW_TO_HASH = {
   'citizen-register': '#register',
   'official-login': '#official-login',
   'hod-login': '#hod-login',
+  'official-review': '#official-review',
   dashboard: '#dashboard',
   'official-dashboard': '#official-dashboard',
   'hod-dashboard': '#hod-dashboard',
@@ -129,7 +132,17 @@ function App() {
   if (activeView === 'language') {
     return (
       <LanguageSelectionScreen
-        onContinue={() => navigate('citizen-login')}
+        onContinue={() => navigate('citizen-register')}
+      />
+    )
+  }
+
+  if (activeView === 'official-review') {
+    return (
+      <OfficialReviewPortal
+        onNavigateHome={() => navigate('home')}
+        onNavigate={navigate}
+        sessionToken={null}
       />
     )
   }
@@ -264,7 +277,11 @@ function App() {
           <CitizenLoginPage key="citizen-login" onNavigate={navigate} />
         )}
         {activeView === 'citizen-register' && (
-          <CitizenRegisterPage key="citizen-register" onNavigate={navigate} />
+          <CitizenRegisterPage
+            key="citizen-register"
+            onNavigate={navigate}
+            onRegistrationSuccess={handleRegistrationSuccess}
+          />
         )}
         {activeView === 'official-login' && (
           <OfficialLoginPage key="official-login" onNavigate={navigate} />

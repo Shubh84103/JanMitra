@@ -1824,3 +1824,159 @@
 .dash-title-autocomplete-text {
   font-weight: 600;
 }
+
+/* AI Grievance Verification Cards (Duplicate & Risk Screening) */
+.dash-verif-card {
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+  border: 1px solid #d7e6dc;
+  background: #f5faf6;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.dash-verif-duplicate {
+  background: #fffdf2;
+  border: 1.5px solid #f4c542;
+}
+
+.dash-verif-risk-low {
+  background: #f1f9f4;
+  border-color: #9ecab0;
+}
+
+.dash-verif-risk-medium {
+  background: #fffbe8;
+  border-color: #f4c542;
+}
+
+.dash-verif-risk-high {
+  background: #fff4f4;
+  border-color: #eab3b3;
+}
+
+.dash-verif-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.dash-verif-title {
+  font-weight: 700;
+  color: #104b32;
+  font-size: 0.94rem;
+}
+
+.dash-verif-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.dash-verif-badge-warn {
+  background: #f4c542;
+  color: #17251c;
+}
+
+.dash-verif-risk-badge-low {
+  background: #176b45;
+  color: #ffffff;
+}
+
+.dash-verif-risk-badge-medium {
+  background: #f4c542;
+  color: #17251c;
+}
+
+.dash-verif-risk-badge-high {
+  background: #b52b2b;
+  color: #ffffff;
+}
+
+.dash-verif-note,
+.dash-verif-meta,
+.dash-verif-explanation {
+  margin: 0;
+  font-size: 0.87rem;
+  color: #26382d;
+}
+
+.dash-verif-disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #53695b;
+}
+
+.dash-verif-match {
+  background: #ffffff;
+  border: 1px solid #e7d89f;
+  border-radius: 9px;
+  padding: 0.8rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.dash-verif-match-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+  color: #104b32;
+}
+
+.dash-verif-score {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #176b45;
+}
+
+.dash-verif-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.25rem;
+}
+
+.dash-verif-follow-box {
+  margin-top: 0.5rem;
+  padding-top: 0.55rem;
+  border-top: 1px dashed #d7e6dc;
+}
+
+.dash-verif-signals {
+  margin: 0.15rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.86rem;
+  color: #26382d;
+}
+
+.dash-verif-feedback {
+  margin: 0;
+  font-size: 0.85rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 7px;
+}
+
+.dash-verif-feedback-success {
+  background: #e6f4ec;
+  color: #104b32;
+}
+
+.dash-verif-feedback-info {
+  background: #fef8dc;
+  color: #6b4b00;
+}
+
+.dash-verif-feedback-error {
+  background: #fff2f2;
+  color: #8f1d1d;
+}

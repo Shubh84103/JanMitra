@@ -13,6 +13,7 @@ import notificationRoutes from './routes/notification.routes.js';
 import officerRoutes from './routes/officer.routes.js';
 import officialDashboardRoutes from './routes/officialDashboard.routes.js';
 import sachivalayamRoutes from './routes/sachivalayam.routes.js';
+import verificationRoutes from './routes/verification.routes.js';
 import { errorHandler, notFoundHandler } from './utils/errors.js';
 
 const app = express();
@@ -99,6 +100,7 @@ app.use('/api/analytics', analyticsRoutes);
 app.use('/api/sachivalayams', sachivalayamRoutes);
 app.use('/api/official', officialDashboardRoutes);
 app.use('/api/hod', hodDashboardRoutes);
+app.use('/api/grievances', verificationRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
