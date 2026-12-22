@@ -558,3 +558,17 @@ All `/api/analytics/*` endpoints require `Authorization: Bearer <admin_access_to
 1. **RLS policies on non-profile tables**: `schema.sql` enables RLS on `complaints`, `assignments`, `status_history`, `departments`, `complaint_groups`, and `notifications`, but only `profiles` has RLS policies in `backend/database/rls_profiles.sql`. The Express backend works because it uses `SUPABASE_SERVICE_ROLE_KEY`, but direct client-side Supabase queries using the `anon` key will be denied until RLS policies are added for those tables.
 2. **No rate limiting**: Express does not yet have rate-limiting middleware (e.g., on `/api/auth/login` or `POST /api/complaints`).
 3. **Secret isolation**: `SUPABASE_SERVICE_ROLE_KEY` is never returned in any response or logged; error responses return sanitized messages only.
+
+---
+
+## AI Grievance Verification & Official Review APIs (`/api/grievances`)
+
+Requires executing [009_grievance_verification.sql](../database/migrations/009_grievance_verification.sql) in Supabase SQL Editor.
+
+| Method | Endpoint | Auth / Role | Purpose |
+|---|---|---|---|
+| `POST` | `/api/grievances/analyze` | Optional | Proxies AI classification, duplicate screening, and risk assessment to Python AI service (`/api/ai/analyze`) |
+| `POST` | `/api/grievances/:id/follow` | `citizen` (`Bearer` token) | Allows a citizen to follow/add a supplementary note to an existing grievance |
+| `GET` | `/api/grievances/review-queue` | `officer` or `admin` | Lists AI verification assessments (`?risk=Low|Medium|High`, `?duplicates_only=true`, `?limit=50`) |
+| `GET` | `/api/grievances/:id/verification` | `officer` or `admin` | Returns complaint, latest AI assessment, duplicate/related links, decisions, and audit history |
+| `POST` | `/api/grievances/:id/decision` | `officer` or `admin` | Records official verification decision (`genuine`, `needs_info`, `confirmed_duplicate`, `suspicious`, `rejected`) in append-only audit logs without deleting complaints |
