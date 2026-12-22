@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useLanguage } from '../i18n/LanguageContext.jsx'
 
 function FormField({
   id,
@@ -13,9 +14,12 @@ function FormField({
   placeholder,
   autoComplete,
   inputMode,
+  maxLength,
   required = true,
   inputRef,
+  optionalLabel,
 }) {
+  const { t } = useLanguage()
   const [showPassword, setShowPassword] = useState(false)
   const isPasswordField = type === 'password'
   const resolvedType = isPasswordField && showPassword ? 'text' : type
@@ -28,10 +32,14 @@ function FormField({
     <div className="auth-field">
       <label className="auth-label" htmlFor={id}>
         {label}
-        {required && (
+        {required ? (
           <span className="auth-required" aria-hidden="true">
             *
           </span>
+        ) : (
+          optionalLabel && (
+            <span className="auth-optional"> {optionalLabel}</span>
+          )
         )}
       </label>
 
@@ -48,6 +56,7 @@ function FormField({
           placeholder={placeholder}
           autoComplete={autoComplete}
           inputMode={inputMode}
+          maxLength={maxLength}
           required={required}
           aria-invalid={error ? 'true' : 'false'}
           aria-describedby={describedByIds.length > 0 ? describedByIds.join(' ') : undefined}
@@ -58,10 +67,14 @@ function FormField({
             type="button"
             className="auth-password-toggle"
             onClick={() => setShowPassword((prev) => !prev)}
-            aria-label={showPassword ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+            aria-label={
+              showPassword
+                ? t('auth.hideField', { field: label })
+                : t('auth.showField', { field: label })
+            }
             aria-pressed={showPassword}
           >
-            {showPassword ? 'Hide' : 'Show'}
+            {showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
           </button>
         )}
       </div>

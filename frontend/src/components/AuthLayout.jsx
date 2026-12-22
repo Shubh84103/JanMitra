@@ -1,10 +1,6 @@
+import { useLanguage } from '../i18n/LanguageContext.jsx'
+import LanguageSwitcher from './LanguageSwitcher.jsx'
 import './Auth.css'
-
-const AUTH_TABS = [
-  { key: 'citizen-login', label: 'Citizen Login' },
-  { key: 'citizen-register', label: 'Citizen Register' },
-  { key: 'official-login', label: 'Official Login' },
-]
 
 function AuthLayout({
   activeView,
@@ -15,23 +11,34 @@ function AuthLayout({
   variant = 'citizen',
   children,
   footerLinks,
+  integrationNote,
 }) {
+  const { t } = useLanguage()
   const isOfficial = variant === 'official'
+
+  const authTabs = [
+    { key: 'citizen-login', label: t('auth.tabCitizenLogin') },
+    { key: 'citizen-register', label: t('auth.tabCitizenRegister') },
+    { key: 'official-login', label: t('auth.tabOfficialLogin') },
+  ]
 
   return (
     <section className="auth-section" aria-labelledby="auth-page-title">
       <div className="auth-container">
-        <button
-          type="button"
-          className="auth-back-link"
-          onClick={() => onNavigate('home')}
-        >
-          <span aria-hidden="true">&larr;</span> Back to Home
-        </button>
+        <div className="auth-top-bar">
+          <button
+            type="button"
+            className="auth-back-link"
+            onClick={() => onNavigate('home')}
+          >
+            <span aria-hidden="true">&larr;</span> {t('common.backToHome')}
+          </button>
+          <LanguageSwitcher id={`auth-lang-${activeView}`} />
+        </div>
 
         <div className={`auth-card${isOfficial ? ' auth-card-official' : ''}`}>
-          <div className="auth-tabs" role="tablist" aria-label="Authentication Options">
-            {AUTH_TABS.map((tab) => {
+          <div className="auth-tabs" role="tablist" aria-label={t('auth.tabCitizenLogin')}>
+            {authTabs.map((tab) => {
               const isActive = activeView === tab.key
               return (
                 <button
@@ -78,7 +85,7 @@ function AuthLayout({
             {children}
 
             <p className="auth-integration-note">
-              Authentication UI preview — backend sign-in API is not connected yet.
+              {integrationNote ?? t('auth.integrationNote')}
             </p>
           </div>
 

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useLanguage } from '../i18n/LanguageContext.jsx'
 import AuthLayout from './AuthLayout.jsx'
 import FormField from './FormField.jsx'
 import {
@@ -13,6 +14,7 @@ const getInitialValues = () => ({
 })
 
 function OfficialLoginPage({ onNavigate }) {
+  const { t } = useLanguage()
   const [values, setValues] = useState(getInitialValues)
   const [errors, setErrors] = useState({})
   const [touched, setTouched] = useState({})
@@ -22,8 +24,10 @@ function OfficialLoginPage({ onNavigate }) {
   const passwordRef = useRef(null)
 
   const getFieldError = (field, nextValues) => {
-    if (field === 'email') return validateEmail(nextValues.email, 'Official email')
-    if (field === 'password') return validatePassword(nextValues.password, { requireMinLength: false })
+    if (field === 'email') {
+      return validateEmail(nextValues.email, { isOfficial: true, required: true, t })
+    }
+    if (field === 'password') return validatePassword(nextValues.password, t)
     return ''
   }
 
@@ -52,7 +56,7 @@ function OfficialLoginPage({ onNavigate }) {
 
   const handleSubmit = (event) => {
     event.preventDefault()
-    const validationErrors = validateOfficialLogin(values)
+    const validationErrors = validateOfficialLogin(values, t)
     setTouched({ email: true, password: true })
     setErrors(validationErrors)
 
@@ -66,47 +70,52 @@ function OfficialLoginPage({ onNavigate }) {
       return
     }
 
-    setStatusMessage(
-      'Form validation passed. Backend official authentication is not connected yet, so no credentials were sent.'
-    )
+    setStatusMessage(t('auth.officialLogin.validationSuccess'))
+  }
+
+  const visibleErrors = {
+    email:
+      touched.email && errors.email
+        ? validateEmail(values.email, { isOfficial: true, required: true, t })
+        : '',
+    password: touched.password && errors.password ? validatePassword(values.password, t) : '',
   }
 
   return (
     <AuthLayout
       activeView="official-login"
       onNavigate={onNavigate}
-      badge="Government Official Portal"
-      title="Official Login"
-      subtitle="Restricted sign-in for authorized municipal and department officers managing assigned grievances."
+      badge={t('brand.officialPortal')}
+      title={t('auth.officialLogin.title')}
+      subtitle={t('auth.officialLogin.subtitle')}
       variant="official"
       footerLinks={
         <div className="auth-footer-stack">
           <p>
-            Looking to submit a personal grievance?{' '}
+            {t('auth.officialLogin.citizenPrompt')}{' '}
             <button
               type="button"
               className="auth-inline-link"
               onClick={() => onNavigate('citizen-login')}
             >
-              Citizen Login
+              {t('auth.officialLogin.citizenLink')}
             </button>
           </p>
           <p>
-            Need a citizen account?{' '}
+            {t('auth.officialLogin.needAccountPrompt')}{' '}
             <button
               type="button"
               className="auth-inline-link"
               onClick={() => onNavigate('citizen-register')}
             >
-              Register as Citizen
+              {t('auth.officialLogin.registerLink')}
             </button>
           </p>
         </div>
       }
     >
       <div className="auth-official-notice">
-        Use your authorized department email address. Citizen registration accounts cannot
-        access the official triage workspace.
+        {t('auth.officialLogin.notice')}
       </div>
 
       {statusMessage && (
@@ -120,13 +129,13 @@ function OfficialLoginPage({ onNavigate }) {
           inputRef={emailRef}
           id="official-login-email"
           name="email"
-          label="Official Email"
+          label={t('auth.officialLogin.emailLabel')}
           type="email"
           value={values.email}
           onChange={handleChange}
           onBlur={handleBlur}
-          error={errors.email}
-          placeholder="Enter your official email"
+          error={visibleErrors.email}
+          placeholder={t('auth.officialLogin.emailPlaceholder')}
           autoComplete="username"
           inputMode="email"
         />
@@ -135,18 +144,18 @@ function OfficialLoginPage({ onNavigate }) {
           inputRef={passwordRef}
           id="official-login-password"
           name="password"
-          label="Password"
+          label={t('auth.officialLogin.passwordLabel')}
           type="password"
           value={values.password}
           onChange={handleChange}
           onBlur={handleBlur}
-          error={errors.password}
-          placeholder="Enter your official password"
+          error={visibleErrors.password}
+          placeholder={t('auth.officialLogin.passwordPlaceholder')}
           autoComplete="current-password"
         />
 
         <button type="submit" className="btn btn-primary auth-submit-btn auth-submit-official">
-          Sign In as Official
+          {t('auth.officialLogin.submitBtn')}
         </button>
       </form>
     </AuthLayout>

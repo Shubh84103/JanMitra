@@ -1,14 +1,15 @@
-import { SAMPLE_PROFILE_NOTICE } from '../../data/sampleGrievances.js'
+import { useLanguage } from '../../i18n/LanguageContext.jsx'
+import LanguageSwitcher from '../LanguageSwitcher.jsx'
 
 function ProfileSection({ onNavigateHome }) {
+  const { t } = useLanguage()
+
   return (
     <div className="dash-section">
       <div className="dash-section-header">
-        <span className="dash-sample-pill">Prototype Profile &middot; Not Connected</span>
-        <h1 className="dash-page-title">Profile</h1>
-        <p className="dash-page-subtitle">
-          Account information will appear here after backend authentication is integrated.
-        </p>
+        <span className="dash-sample-pill">{t('dashboard.profile.badge')}</span>
+        <h1 className="dash-page-title">{t('dashboard.profile.title')}</h1>
+        <p className="dash-page-subtitle">{t('dashboard.profile.subtitle')}</p>
       </div>
 
       <div className="dash-panel dash-profile-card">
@@ -17,32 +18,40 @@ function ProfileSection({ onNavigateHome }) {
             JM
           </div>
           <div>
-            <h2 className="dash-panel-title">{SAMPLE_PROFILE_NOTICE.displayName}</h2>
-            <p className="dash-panel-subtitle">{SAMPLE_PROFILE_NOTICE.accountType}</p>
+            <h2 className="dash-panel-title">{t('dashboard.profile.displayName')}</h2>
+            <p className="dash-panel-subtitle">{t('dashboard.profile.accountType')}</p>
           </div>
         </div>
 
         <dl className="dash-detail-grid">
           <div className="dash-detail-item">
-            <dt>Full Name</dt>
-            <dd>Not available in prototype mode</dd>
+            <dt>{t('dashboard.profile.fullName')}</dt>
+            <dd>{t('dashboard.profile.notAvailable')}</dd>
           </div>
           <div className="dash-detail-item">
-            <dt>Email Address</dt>
-            <dd>Not available in prototype mode</dd>
+            <dt>{t('dashboard.profile.mobileNumber')}</dt>
+            <dd>{t('dashboard.profile.notAvailable')}</dd>
           </div>
           <div className="dash-detail-item">
-            <dt>Phone Number</dt>
-            <dd>Not available in prototype mode</dd>
+            <dt>{t('dashboard.profile.emailAddress')}</dt>
+            <dd>{t('dashboard.profile.notAvailable')}</dd>
           </div>
           <div className="dash-detail-item">
-            <dt>Backend Connection</dt>
-            <dd>Pending integration</dd>
+            <dt>{t('dashboard.profile.backendConnection')}</dt>
+            <dd>{t('dashboard.profile.pendingIntegration')}</dd>
           </div>
         </dl>
 
+        <div className="dash-lang-pref-box">
+          <div>
+            <h3 className="dash-subheading">{t('dashboard.profile.languagePrefTitle')}</h3>
+            <p className="dash-panel-subtitle">{t('dashboard.profile.languagePrefHint')}</p>
+          </div>
+          <LanguageSwitcher id="profile-language-switcher" showLabel />
+        </div>
+
         <div className="dash-notice dash-notice-info">
-          {SAMPLE_PROFILE_NOTICE.note}
+          {t('dashboard.profile.note')}
         </div>
 
         <div className="dash-form-actions">
@@ -51,7 +60,7 @@ function ProfileSection({ onNavigateHome }) {
             className="btn btn-secondary btn-action"
             onClick={onNavigateHome}
           >
-            Back to Home Page
+            {t('common.backToHome')}
           </button>
         </div>
       </div>

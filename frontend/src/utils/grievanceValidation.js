@@ -1,51 +1,55 @@
+import { translateKey } from '../i18n/translations.js'
+
 export const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024
 export const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png']
 export const ALLOWED_PHOTO_EXTENSIONS = ['.jpg', '.jpeg', '.png']
 
-export function validateGrievanceForm(values) {
+const defaultT = (key, params) => translateKey('en', key, params)
+
+export function validateGrievanceForm(values, t = defaultT) {
   const errors = {}
 
   const title = values.title.trim()
   if (!title) {
-    errors.title = 'Grievance title is required.'
+    errors.title = t('validation.titleRequired')
   } else if (title.length < 5) {
-    errors.title = 'Please enter a title with at least 5 characters.'
+    errors.title = t('validation.titleShort')
   }
 
   const description = values.description.trim()
   if (!description) {
-    errors.description = 'Detailed description is required.'
+    errors.description = t('validation.descriptionRequired')
   } else if (description.length < 15) {
-    errors.description = 'Please provide at least 15 characters describing the issue.'
+    errors.description = t('validation.descriptionShort')
   }
 
   if (!values.category) {
-    errors.category = 'Please select a grievance category.'
+    errors.category = t('validation.categoryRequired')
   }
 
   if (!values.state.trim()) {
-    errors.state = 'State is required.'
+    errors.state = t('validation.stateRequired')
   }
 
   if (!values.district.trim()) {
-    errors.district = 'District is required.'
+    errors.district = t('validation.districtRequired')
   }
 
   if (!values.city.trim()) {
-    errors.city = 'City or town is required.'
+    errors.city = t('validation.cityRequired')
   }
 
   const address = values.address.trim()
   if (!address) {
-    errors.address = 'Complete address is required.'
+    errors.address = t('validation.addressRequired')
   } else if (address.length < 8) {
-    errors.address = 'Please enter a more specific address or landmark.'
+    errors.address = t('validation.addressShort')
   }
 
   return errors
 }
 
-export function validatePhotoFile(file) {
+export function validatePhotoFile(file, t = defaultT) {
   if (!file) {
     return ''
   }
@@ -57,11 +61,11 @@ export function validatePhotoFile(file) {
   const hasAllowedMime = ALLOWED_PHOTO_TYPES.includes(file.type)
 
   if (!hasAllowedMime || !hasAllowedExtension) {
-    return 'Unsupported file format. Please upload a JPG, JPEG, or PNG image.'
+    return t('validation.photoUnsupported')
   }
 
   if (file.size > MAX_PHOTO_SIZE_BYTES) {
-    return 'File size exceeds the 5 MB limit. Please select a smaller image.'
+    return t('validation.photoTooLarge')
   }
 
   return ''

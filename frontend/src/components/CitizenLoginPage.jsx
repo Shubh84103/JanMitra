@@ -1,35 +1,40 @@
 import { useRef, useState } from 'react'
+import { useLanguage } from '../i18n/LanguageContext.jsx'
 import AuthLayout from './AuthLayout.jsx'
 import FormField from './FormField.jsx'
 import {
   validateCitizenLogin,
-  validateEmail,
-  validatePassword,
+  validateOtp,
+  validatePhoneNumber,
 } from '../utils/validation.js'
 
 const getInitialValues = () => ({
-  email: '',
-  password: '',
+  phone: '',
+  otp: '',
 })
 
 function CitizenLoginPage({ onNavigate }) {
+  const { t } = useLanguage()
   const [values, setValues] = useState(getInitialValues)
   const [errors, setErrors] = useState({})
   const [touched, setTouched] = useState({})
+  const [otpRequested, setOtpRequested] = useState(false)
   const [statusMessage, setStatusMessage] = useState('')
+  const [otpInfoKey, setOtpInfoKey] = useState('')
 
-  const emailRef = useRef(null)
-  const passwordRef = useRef(null)
+  const phoneRef = useRef(null)
+  const otpRef = useRef(null)
 
-  const getFieldError = (field, nextValues) => {
-    if (field === 'email') return validateEmail(nextValues.email, 'Email address')
-    if (field === 'password') return validatePassword(nextValues.password, { requireMinLength: false })
+  const getFieldError = (field, nextValues, nextOtpRequested = otpRequested) => {
+    if (field === 'phone') return validatePhoneNumber(nextValues.phone, t)
+    if (field === 'otp') return validateOtp(nextValues.otp, { otpRequested: nextOtpRequested, t })
     return ''
   }
 
   const handleChange = (event) => {
     const { name, value } = event.target
-    const nextValues = { ...values, [name]: value }
+    const sanitizedValue = name === 'otp' ? value.replace(/\D/g, '').slice(0, 6) : value
+    const nextValues = { ...values, [name]: sanitizedValue }
     setValues(nextValues)
     setStatusMessage('')
 
@@ -50,60 +55,90 @@ function CitizenLoginPage({ onNavigate }) {
     }))
   }
 
+  const handleSendOtp = () => {
+    const phoneError = validatePhoneNumber(values.phone, t)
+    setTouched((prev) => ({ ...prev, phone: true }))
+    if (phoneError) {
+      setErrors((prev) => ({ ...prev, phone: phoneError }))
+      phoneRef.current?.focus()
+      return
+    }
+
+    setErrors((prev) => ({ ...prev, phone: '', otp: '' }))
+    setOtpRequested(true)
+    setOtpInfoKey('auth.otpSentNotice')
+    setStatusMessage('')
+    setTimeout(() => otpRef.current?.focus(), 0)
+  }
+
   const handleSubmit = (event) => {
     event.preventDefault()
-    const validationErrors = validateCitizenLogin(values)
-    setTouched({ email: true, password: true })
+    const validationErrors = validateCitizenLogin(values, { otpRequested, t })
+    setTouched({ phone: true, otp: true })
     setErrors(validationErrors)
 
     if (Object.keys(validationErrors).length > 0) {
       setStatusMessage('')
-      if (validationErrors.email) {
-        emailRef.current?.focus()
-      } else if (validationErrors.password) {
-        passwordRef.current?.focus()
+      if (validationErrors.phone) {
+        phoneRef.current?.focus()
+      } else if (validationErrors.otp) {
+        otpRef.current?.focus()
       }
       return
     }
 
-    setStatusMessage(
-      'Form validation passed. Backend authentication is not connected yet, so no credentials were sent.'
-    )
+    setStatusMessage(t('auth.citizenLogin.validationSuccess'))
+  }
+
+  // Re-evaluate visible error messages immediately when language switches.
+  const visibleErrors = {
+    phone: touched.phone && errors.phone ? validatePhoneNumber(values.phone, t) : '',
+    otp: touched.otp && errors.otp ? validateOtp(values.otp, { otpRequested, t }) : '',
   }
 
   return (
     <AuthLayout
       activeView="citizen-login"
       onNavigate={onNavigate}
-      badge="Citizen Portal"
-      title="Citizen Login"
-      subtitle="Sign in to submit grievances, track case progress, and view resolution updates."
+      badge={t('brand.citizenPortal')}
+      title={t('auth.citizenLogin.title')}
+      subtitle={t('auth.citizenLogin.subtitle')}
       variant="citizen"
       footerLinks={
         <div className="auth-footer-stack">
           <p>
-            New to JanMitra?{' '}
+            {t('auth.citizenLogin.newPrompt')}{' '}
             <button
               type="button"
               className="auth-inline-link"
               onClick={() => onNavigate('citizen-register')}
             >
-              Create a citizen account
+              {t('auth.citizenLogin.registerLink')}
             </button>
           </p>
           <p>
-            Government department staff?{' '}
+            {t('auth.citizenLogin.officialPrompt')}{' '}
             <button
               type="button"
               className="auth-inline-link"
               onClick={() => onNavigate('official-login')}
             >
-              Go to Official Login
+              {t('auth.citizenLogin.officialLink')}
             </button>
           </p>
         </div>
       }
     >
+      <div className="auth-official-notice">
+        {t('auth.otpInstructions')}
+      </div>
+
+      {otpInfoKey && !statusMessage && (
+        <div className="auth-status auth-status-otp" role="status">
+          {t(otpInfoKey)}
+        </div>
+      )}
+
       {statusMessage && (
         <div className="auth-status auth-status-info" role="status">
           {statusMessage}
@@ -112,36 +147,50 @@ function CitizenLoginPage({ onNavigate }) {
 
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         <FormField
-          inputRef={emailRef}
-          id="citizen-login-email"
-          name="email"
-          label="Email Address"
-          type="email"
-          value={values.email}
+          inputRef={phoneRef}
+          id="citizen-login-phone"
+          name="phone"
+          label={t('auth.citizenLogin.phoneLabel')}
+          type="tel"
+          value={values.phone}
           onChange={handleChange}
           onBlur={handleBlur}
-          error={errors.email}
-          placeholder="Enter your email address"
-          autoComplete="username"
-          inputMode="email"
+          error={visibleErrors.phone}
+          hint={t('auth.citizenLogin.phoneHint')}
+          placeholder={t('auth.citizenLogin.phonePlaceholder')}
+          autoComplete="tel"
+          inputMode="tel"
         />
 
+        <div className="auth-otp-actions">
+          <button
+            type="button"
+            className="btn btn-secondary btn-action auth-send-otp-btn"
+            onClick={handleSendOtp}
+          >
+            {otpRequested ? t('auth.resendOtp') : t('auth.sendOtp')}
+          </button>
+        </div>
+
         <FormField
-          inputRef={passwordRef}
-          id="citizen-login-password"
-          name="password"
-          label="Password"
-          type="password"
-          value={values.password}
+          inputRef={otpRef}
+          id="citizen-login-otp"
+          name="otp"
+          label={t('auth.otpLabel')}
+          type="text"
+          value={values.otp}
           onChange={handleChange}
           onBlur={handleBlur}
-          error={errors.password}
-          placeholder="Enter your password"
-          autoComplete="current-password"
+          error={visibleErrors.otp}
+          hint={t('auth.otpHint')}
+          placeholder={t('auth.otpPlaceholder')}
+          autoComplete="one-time-code"
+          inputMode="numeric"
+          maxLength={6}
         />
 
         <button type="submit" className="btn btn-primary auth-submit-btn">
-          Sign In as Citizen
+          {t('auth.citizenLogin.submitBtn')}
         </button>
       </form>
     </AuthLayout>

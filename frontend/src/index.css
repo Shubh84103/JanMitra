@@ -21,7 +21,7 @@
   --color-error-ring: rgba(185, 28, 28, 0.14);
   --shadow-card: 0 10px 26px -16px rgba(16, 75, 50, 0.2);
 
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: Inter, 'Noto Sans Telugu', 'Noto Sans Devanagari', 'Nirmala UI', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
   color: var(--color-text);
   background-color: var(--color-bg);

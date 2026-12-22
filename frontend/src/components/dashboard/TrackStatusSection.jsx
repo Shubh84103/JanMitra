@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react'
 import { GRIEVANCE_STATUSES } from '../../data/sampleGrievances.js'
+import { useLanguage } from '../../i18n/LanguageContext.jsx'
 import StatusBadge from './StatusBadge.jsx'
 
 function TrackStatusSection({ grievances, initialQuery = '' }) {
+  const { t, tCategory, tStatus } = useLanguage()
   const [query, setQuery] = useState(initialQuery)
   const [searchedId, setSearchedId] = useState(initialQuery)
-  const [error, setError] = useState('')
+  const [hasError, setHasError] = useState(false)
 
   useEffect(() => {
     if (initialQuery) {
       setQuery(initialQuery)
       setSearchedId(initialQuery)
-      setError('')
+      setHasError(false)
     }
   }, [initialQuery])
 
@@ -28,64 +30,62 @@ function TrackStatusSection({ grievances, initialQuery = '' }) {
     event.preventDefault()
     const trimmed = query.trim()
     if (!trimmed) {
-      setError('Please enter a Grievance ID to search.')
+      setHasError(true)
       setSearchedId('')
       return
     }
-    setError('')
+    setHasError(false)
     setSearchedId(trimmed)
   }
 
   const handleQuickSelect = (id) => {
     setQuery(id)
     setSearchedId(id)
-    setError('')
+    setHasError(false)
   }
 
   return (
     <div className="dash-section">
       <div className="dash-section-header">
-        <span className="dash-sample-pill">Sample Data &middot; Local Lookup Only</span>
-        <h1 className="dash-page-title">Track Status</h1>
-        <p className="dash-page-subtitle">
-          Enter a grievance ID to view its current status and sample progress timeline.
-        </p>
+        <span className="dash-sample-pill">{t('dashboard.track.badge')}</span>
+        <h1 className="dash-page-title">{t('dashboard.track.title')}</h1>
+        <p className="dash-page-subtitle">{t('dashboard.track.subtitle')}</p>
       </div>
 
       <div className="dash-panel">
         <form className="dash-track-form" onSubmit={handleSubmit} noValidate>
           <div className="dash-track-input-group">
             <label className="auth-label" htmlFor="track-grievance-id">
-              Grievance ID
+              {t('dashboard.track.inputLabel')}
             </label>
             <div className="dash-track-row">
               <input
                 id="track-grievance-id"
                 type="text"
-                className={`auth-input${error ? ' auth-input-invalid' : ''}`}
+                className={`auth-input${hasError ? ' auth-input-invalid' : ''}`}
                 value={query}
                 onChange={(event) => {
                   setQuery(event.target.value)
-                  if (error) setError('')
+                  if (hasError) setHasError(false)
                 }}
-                placeholder="Enter Grievance ID (e.g. JM-2026-1001)"
-                aria-invalid={error ? 'true' : 'false'}
-                aria-describedby={error ? 'track-grievance-error' : undefined}
+                placeholder={t('dashboard.track.inputPlaceholder')}
+                aria-invalid={hasError ? 'true' : 'false'}
+                aria-describedby={hasError ? 'track-grievance-error' : undefined}
               />
               <button type="submit" className="btn btn-primary btn-action dash-track-btn">
-                Track
+                {t('dashboard.track.trackBtn')}
               </button>
             </div>
-            {error && (
+            {hasError && (
               <p id="track-grievance-error" className="auth-error" role="alert">
-                {error}
+                {t('validation.trackIdRequired')}
               </p>
             )}
           </div>
         </form>
 
         <div className="dash-sample-ids">
-          <span className="dash-sample-ids-label">Sample IDs:</span>
+          <span className="dash-sample-ids-label">{t('dashboard.track.sampleIdsLabel')}</span>
           {grievances.slice(0, 4).map((item) => (
             <button
               key={item.id}
@@ -101,8 +101,8 @@ function TrackStatusSection({ grievances, initialQuery = '' }) {
         {searchedId && !matchedGrievance && (
           <div className="dash-empty-state" role="status">
             <p>
-              No sample grievance found for ID <strong>{searchedId}</strong>. Check the ID
-              and try one of the sample records listed above.
+              {t('dashboard.track.notFoundPrefix')} <strong>{searchedId}</strong>.{' '}
+              {t('dashboard.track.notFoundSuffix')}
             </p>
           </div>
         )}
@@ -114,13 +114,14 @@ function TrackStatusSection({ grievances, initialQuery = '' }) {
                 <p className="dash-track-id">{matchedGrievance.id}</p>
                 <h2 className="dash-track-title">{matchedGrievance.title}</h2>
                 <p className="dash-track-meta">
-                  {matchedGrievance.category} &middot; Submitted {matchedGrievance.submittedDate}
+                  {tCategory(matchedGrievance.category)} &middot;{' '}
+                  {t('dashboard.track.submittedLabel')} {matchedGrievance.submittedDate}
                 </p>
               </div>
               <StatusBadge status={matchedGrievance.status} />
             </div>
 
-            <ol className="dash-stepper" aria-label="Grievance progress stages">
+            <ol className="dash-stepper" aria-label={t('dashboard.track.stagesLabel')}>
               {GRIEVANCE_STATUSES.map((stage, index) => {
                 const isDone = index <= currentStepIndex
                 const isCurrent = index === currentStepIndex
@@ -132,21 +133,21 @@ function TrackStatusSection({ grievances, initialQuery = '' }) {
                     <span className="dash-step-dot" aria-hidden="true">
                       {index + 1}
                     </span>
-                    <span className="dash-step-label">{stage}</span>
+                    <span className="dash-step-label">{tStatus(stage)}</span>
                   </li>
                 )
               })}
             </ol>
 
             <div className="dash-timeline-wrap">
-              <h3 className="dash-subheading">Progress Updates (Sample)</h3>
+              <h3 className="dash-subheading">{t('dashboard.track.updatesTitle')}</h3>
               <ul className="dash-timeline">
                 {matchedGrievance.updates.map((update, idx) => (
                   <li key={`${update.date}-${idx}`} className="dash-timeline-item">
                     <span className="dash-timeline-dot" aria-hidden="true" />
                     <div className="dash-timeline-content">
                       <p className="dash-timeline-header">
-                        <strong>{update.status}</strong>
+                        <strong>{tStatus(update.status)}</strong>
                         <span className="dash-timeline-date">{update.date}</span>
                       </p>
                       <p className="dash-timeline-note">{update.note}</p>

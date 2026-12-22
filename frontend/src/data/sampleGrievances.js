@@ -1,12 +1,29 @@
 export const GRIEVANCE_CATEGORIES = [
-  'Roads',
   'Water Supply',
+  'Roads and Infrastructure',
   'Electricity',
-  'Sanitation',
-  'Drainage',
+  'Sanitation and Waste Management',
+  'Healthcare',
+  'Education',
+  'Public Transport',
+  'Agriculture',
+  'Revenue and Land Administration',
+  'Social Welfare',
   'Public Safety',
+  'Local Administration',
   'Other',
 ]
+
+// Maps exact category strings returned by the Python AI service
+// (origin/feature/ai-engine: POST /api/ai/analyze) to frontend sector names.
+export const AI_CATEGORY_TO_SECTOR = {
+  'Water Supply': 'Water Supply',
+  'Roads and Infrastructure': 'Roads and Infrastructure',
+  Electricity: 'Electricity',
+  Sanitation: 'Sanitation and Waste Management',
+  'Public Health': 'Healthcare',
+  'Public Safety': 'Public Safety',
+}
 
 export const GRIEVANCE_STATUSES = [
   'Submitted',
@@ -21,7 +38,7 @@ export const SAMPLE_GRIEVANCES = [
   {
     id: 'JM-2026-1001',
     title: 'Overflowing garbage bin near central bus stop',
-    category: 'Sanitation',
+    category: 'Sanitation and Waste Management',
     status: 'In Progress',
     submittedDate: '2026-12-18',
     state: 'Telangana',
@@ -111,7 +128,7 @@ export const SAMPLE_GRIEVANCES = [
   {
     id: 'JM-2026-1004',
     title: 'Deep pothole near Government School turn',
-    category: 'Roads',
+    category: 'Roads and Infrastructure',
     status: 'Submitted',
     submittedDate: '2026-12-21',
     state: 'Karnataka',
@@ -131,7 +148,7 @@ export const SAMPLE_GRIEVANCES = [
   {
     id: 'JM-2026-1005',
     title: 'Blocked roadside drain causing water stagnation',
-    category: 'Drainage',
+    category: 'Sanitation and Waste Management',
     status: 'In Progress',
     submittedDate: '2026-12-16',
     state: 'Uttar Pradesh',

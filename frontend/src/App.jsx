@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react'
 import './App.css'
+import CitizenDashboard from './components/dashboard/CitizenDashboard.jsx'
 import CitizenLoginPage from './components/CitizenLoginPage.jsx'
 import CitizenRegisterPage from './components/CitizenRegisterPage.jsx'
+import LanguageSelectionScreen from './components/LanguageSelectionScreen.jsx'
+import LanguageSwitcher from './components/LanguageSwitcher.jsx'
 import OfficialLoginPage from './components/OfficialLoginPage.jsx'
-import CitizenDashboard from './components/dashboard/CitizenDashboard.jsx'
+import { useLanguage } from './i18n/LanguageContext.jsx'
 
 const HASH_TO_VIEW = {
+  '#language': 'language',
   '#login': 'citizen-login',
   '#register': 'citizen-register',
   '#official-login': 'official-login',
@@ -13,6 +17,7 @@ const HASH_TO_VIEW = {
 }
 
 const VIEW_TO_HASH = {
+  language: '#language',
   home: '#welcome',
   'citizen-login': '#login',
   'citizen-register': '#register',
@@ -20,20 +25,27 @@ const VIEW_TO_HASH = {
   dashboard: '#dashboard',
 }
 
-function getViewFromHash() {
-  return HASH_TO_VIEW[window.location.hash] || 'home'
+function getViewFromHash(hasSelectedLanguage) {
+  const mapped = HASH_TO_VIEW[window.location.hash]
+  if (mapped) return mapped
+  // First-time visitors without a saved language preference see the language screen first.
+  if (!hasSelectedLanguage) return 'language'
+  return 'home'
 }
 
 function App() {
-  const [activeView, setActiveView] = useState(getViewFromHash)
+  const { hasSelectedLanguage, t } = useLanguage()
+  const [activeView, setActiveView] = useState(() =>
+    getViewFromHash(hasSelectedLanguage)
+  )
 
   useEffect(() => {
     const handleHashChange = () => {
-      setActiveView(getViewFromHash())
+      setActiveView(getViewFromHash(hasSelectedLanguage))
     }
     window.addEventListener('hashchange', handleHashChange)
     return () => window.removeEventListener('hashchange', handleHashChange)
-  }, [])
+  }, [hasSelectedLanguage])
 
   const navigate = (view) => {
     const nextHash = VIEW_TO_HASH[view] || '#welcome'
@@ -42,6 +54,14 @@ function App() {
       window.location.hash = nextHash
     }
     window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  if (activeView === 'language') {
+    return (
+      <LanguageSelectionScreen
+        onContinue={() => navigate('citizen-login')}
+      />
+    )
   }
 
   if (activeView === 'dashboard') {
@@ -57,10 +77,10 @@ function App() {
           onClick={() => navigate('home')}
         >
           <span className="brand-mark" aria-hidden="true">JM</span>
-          <span className="brand-name">JanMitra</span>
+          <span className="brand-name">{t('brand.name')}</span>
         </button>
 
-        <nav className="nav-links" aria-label="Primary Navigation">
+        <nav className="nav-links" aria-label={t('nav.home')}>
           <a
             href="#welcome"
             onClick={(event) => {
@@ -68,7 +88,7 @@ function App() {
               navigate('home')
             }}
           >
-            Home
+            {t('nav.home')}
           </a>
           <a
             href="#how-it-works"
@@ -78,36 +98,37 @@ function App() {
               }
             }}
           >
-            How It Works
+            {t('nav.howItWorks')}
           </a>
           <button
             type="button"
             className="nav-link-btn"
             onClick={() => navigate('dashboard')}
           >
-            Dashboard Preview
+            {t('nav.dashboardPreview')}
           </button>
           <button
             type="button"
             className={`nav-link-btn${activeView === 'official-login' ? ' nav-link-btn-active' : ''}`}
             onClick={() => navigate('official-login')}
           >
-            Official Login
+            {t('nav.officialLogin')}
           </button>
           <button
             type="button"
             className={`nav-link-btn${activeView === 'citizen-login' ? ' nav-link-btn-active' : ''}`}
             onClick={() => navigate('citizen-login')}
           >
-            Citizen Login
+            {t('nav.citizenLogin')}
           </button>
           <button
             type="button"
             className={`nav-cta nav-cta-btn${activeView === 'citizen-register' ? ' nav-cta-active' : ''}`}
             onClick={() => navigate('citizen-register')}
           >
-            Register
+            {t('nav.register')}
           </button>
+          <LanguageSwitcher id="navbar-language-switcher" />
         </nav>
       </header>
 
@@ -125,53 +146,49 @@ function App() {
         {activeView === 'home' && (
           <>
             <section id="welcome" className="hero">
-              <span className="badge">AI-Assisted Citizen Grievance Classification &amp; Routing</span>
-              <h1>Faster, Transparent Public Grievance Resolution</h1>
-              <p className="hero-subtitle">
-                JanMitra helps citizens submit grievances in plain language while automatically
-                classifying urgency, identifying the right department, and routing cases for
-                timely action.
-              </p>
+              <span className="badge">{t('landing.badge')}</span>
+              <h1>{t('landing.heroTitle')}</h1>
+              <p className="hero-subtitle">{t('landing.heroSubtitle')}</p>
               <div className="hero-actions">
                 <button
                   type="button"
                   className="btn btn-primary btn-action"
                   onClick={() => navigate('citizen-register')}
                 >
-                  File a Grievance
+                  {t('landing.fileGrievance')}
                 </button>
                 <button
                   type="button"
                   className="btn btn-secondary btn-action"
                   onClick={() => navigate('citizen-login')}
                 >
-                  Citizen Sign In
+                  {t('landing.citizenSignIn')}
                 </button>
               </div>
               <p className="hero-official-link">
-                Government department officer?{' '}
+                {t('landing.officialPrompt')}{' '}
                 <button
                   type="button"
                   className="hero-inline-btn"
                   onClick={() => navigate('official-login')}
                 >
-                  Sign in via Official Login
+                  {t('landing.officialLink')}
                 </button>
               </p>
             </section>
 
             <section id="how-it-works" className="highlights">
               <div className="card">
-                <h2>1. Submit</h2>
-                <p>Citizens report civic issues through a simple, accessible interface.</p>
+                <h2>{t('landing.step1Title')}</h2>
+                <p>{t('landing.step1Body')}</p>
               </div>
               <div className="card">
-                <h2>2. Classify</h2>
-                <p>Our AI service categorizes the complaint and assesses priority automatically.</p>
+                <h2>{t('landing.step2Title')}</h2>
+                <p>{t('landing.step2Body')}</p>
               </div>
               <div className="card">
-                <h2>3. Route</h2>
-                <p>Cases are dispatched to the responsible department with full tracking.</p>
+                <h2>{t('landing.step3Title')}</h2>
+                <p>{t('landing.step3Body')}</p>
               </div>
             </section>
           </>
@@ -179,7 +196,7 @@ function App() {
       </main>
 
       <footer className="footer">
-        <p>JanMitra &middot; AI-Assisted Citizen Grievance Portal</p>
+        <p>{t('brand.footer')}</p>
       </footer>
     </div>
   )
