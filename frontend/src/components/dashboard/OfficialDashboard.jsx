@@ -92,7 +92,7 @@ function compressImageToDataUrl(file) {
   })
 }
 
-function OfficialDashboard({ onNavigateHome, onLogout }) {
+function OfficialDashboard({ onNavigateHome, onOpenReviewPortal, onLogout }) {
   const session = getOfficialSession()
   const official = session?.user
   const token = session?.access_token
@@ -294,6 +294,11 @@ function OfficialDashboard({ onNavigateHome, onLogout }) {
         </div>
 
         <div className="dash-topbar-right">
+          {onOpenReviewPortal && (
+            <button type="button" className="dash-home-link" onClick={onOpenReviewPortal}>
+              AI Review Queue
+            </button>
+          )}
           <span style={{ fontSize: '0.88rem', color: 'var(--color-text-secondary)' }}>
             {official?.name} ({official?.uid})
           </span>
