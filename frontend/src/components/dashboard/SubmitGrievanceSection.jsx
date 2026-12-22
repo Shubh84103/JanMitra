@@ -2,9 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import {
   AI_CATEGORY_TO_SECTOR,
   GRIEVANCE_CATEGORIES,
+  SAMPLE_GRIEVANCES,
 } from '../../data/sampleGrievances.js'
 import { useLanguage } from '../../i18n/LanguageContext.jsx'
-import { analyzeGrievanceText } from '../../utils/aiApi.js'
+import {
+  analyzeGrievanceText,
+  computeFileSha256,
+  followExistingGrievance,
+} from '../../utils/aiApi.js'
 import {
   requestCurrentPosition,
   reverseGeocodeCoordinates,
@@ -53,7 +58,7 @@ function mapGeoErrorKey(error) {
   }
 }
 
-function SubmitGrievanceSection() {
+function SubmitGrievanceSection({ sessionToken = null, onViewExistingGrievance = null }) {
   const { language, t, tCategory, languages } = useLanguage()
   const [values, setValues] = useState(getInitialValues)
   const [errors, setErrors] = useState({})
@@ -76,6 +81,14 @@ function SubmitGrievanceSection() {
     detectedLanguage: '',
     explanation: '',
   })
+  const [verificationState, setVerificationState] = useState({
+    duplicate: null,
+    screening: null,
+  })
+  const [continueAsSeparate, setContinueAsSeparate] = useState(false)
+  const [activeFollowId, setActiveFollowId] = useState('')
+  const [followNote, setFollowNote] = useState('')
+  const [followFeedback, setFollowFeedback] = useState({ type: '', message: '' })
   const [locationState, setLocationState] = useState({
     status: 'idle', // 'idle' | 'loading' | 'success' | 'warning' | 'error'
     messageKey: '',
@@ -176,8 +189,40 @@ function SubmitGrievanceSection() {
       status: 'loading',
     }))
 
+    let imageMetadata = null
+    if (photoFile) {
+      const sha256Hash = await computeFileSha256(photoFile)
+      imageMetadata = {
+        filename: photoFile.name,
+        mime_type: photoFile.type,
+        size_bytes: photoFile.size,
+        ...(sha256Hash ? { sha256_hash: sha256Hash } : {}),
+      }
+    }
+
+    const previewExistingComplaints = sessionToken
+      ? undefined
+      : SAMPLE_GRIEVANCES.map((item) => ({
+          id: item.id,
+          title: item.title,
+          description: item.description,
+          category: item.category,
+          status: item.status,
+          submitted_at: item.submittedDate,
+        }))
+
     const result = await analyzeGrievanceText(
-      { title: trimmedTitle, description: trimmedDescription },
+      {
+        title: trimmedTitle,
+        description: trimmedDescription,
+        claimedCategory: values.category || undefined,
+        latitude: locationState.coords?.latitude,
+        longitude: locationState.coords?.longitude,
+        city: values.city || undefined,
+        imageMetadata,
+        existingComplaints: previewExistingComplaints,
+        sessionToken,
+      },
       { signal: controller.signal }
     )
 
@@ -187,6 +232,7 @@ function SubmitGrievanceSection() {
       categoryManuallySet && manualCategoryTextRef.current === combinedKey
 
     if (!result.ok) {
+      setVerificationState({ duplicate: null, screening: null })
       if (!keepManualForCurrentText) {
         setValues((prev) => ({ ...prev, category: '' }))
         setCategoryManuallySet(false)
@@ -210,6 +256,12 @@ function SubmitGrievanceSection() {
     }
 
     const data = result.data || {}
+    setVerificationState({
+      duplicate: data.duplicate || null,
+      screening: data.suspicious_screening || null,
+    })
+    setContinueAsSeparate(false)
+    setFollowFeedback({ type: '', message: '' })
     const confidence = typeof data.confidence === 'number' ? data.confidence : null
     const confidenceType = data.confidence_type || ''
     const recommendedDepartment = data.recommended_department || ''
@@ -750,6 +802,11 @@ function SubmitGrievanceSection() {
       detectedLanguage: '',
       explanation: '',
     })
+    setVerificationState({ duplicate: null, screening: null })
+    setContinueAsSeparate(false)
+    setActiveFollowId('')
+    setFollowNote('')
+    setFollowFeedback({ type: '', message: '' })
     setLocationState({ status: 'idle', messageKey: '', messageParams: {}, coords: null })
     handleRemovePhoto()
   }
@@ -911,6 +968,38 @@ function SubmitGrievanceSection() {
     setIsConfirmed(true)
   }
 
+  const handleViewMatchedGrievance = (matchId) => {
+    const sampleMatch = SAMPLE_GRIEVANCES.find((g) => g.id === matchId)
+    if (sampleMatch && onViewExistingGrievance) {
+      onViewExistingGrievance(sampleMatch)
+    }
+  }
+
+  const handleSubmitFollow = async (matchId) => {
+    setFollowFeedback({ type: '', message: '' })
+    if (sessionToken) {
+      const res = await followExistingGrievance({
+        complaintId: matchId,
+        note: followNote,
+        sessionToken,
+      })
+      if (!res.ok) {
+        setFollowFeedback({
+          type: 'error',
+          message: res.message || t('verification.followSavedPreview'),
+        })
+        return
+      }
+      setFollowFeedback({ type: 'success', message: t('verification.followSavedLive') })
+      setFollowNote('')
+      setActiveFollowId('')
+      return
+    }
+    setFollowFeedback({ type: 'info', message: t('verification.followSavedPreview') })
+    setFollowNote('')
+    setActiveFollowId('')
+  }
+
   const renderedLocationMessage = locationState.messageKey
     ? locationState.messageParams.missingKeys
       ? t(locationState.messageKey, {
@@ -1017,6 +1106,25 @@ function SubmitGrievanceSection() {
               <p className="dash-hint">{t('dashboard.submit.noPhoto')}</p>
             )}
           </div>
+
+          {(verificationState.duplicate?.possible_duplicate || verificationState.screening) && (
+            <div className="dash-modal-block">
+              <h3 className="dash-subheading">{t('verification.previewSectionTitle')}</h3>
+              {verificationState.duplicate?.possible_duplicate && (
+                <p className="dash-detail-copy" style={{ marginBottom: '0.45rem' }}>
+                  <strong>{t('verification.duplicateBannerTitle')}</strong> (
+                  {verificationState.duplicate.similar_complaints?.[0]?.id})
+                </p>
+              )}
+              {verificationState.screening && (
+                <p className="dash-detail-copy">
+                  <strong>{t('verification.riskLabel')}:</strong>{' '}
+                  {t(`verification.riskLevels.${verificationState.screening.risk_category}`)} &middot;{' '}
+                  {verificationState.screening.recommended_action}
+                </p>
+              )}
+            </div>
+          )}
 
           <div className="dash-form-actions">
             <button
@@ -1392,6 +1500,152 @@ function SubmitGrievanceSection() {
                     </div>
                   </div>
                 )}
+              </div>
+            )}
+
+            {verificationState.duplicate?.possible_duplicate &&
+              verificationState.duplicate.similar_complaints?.length > 0 && (
+                <div className="dash-verif-card dash-verif-duplicate" role="status">
+                  <div className="dash-verif-header">
+                    <span className="dash-verif-badge dash-verif-badge-warn">
+                      {t('verification.duplicateBannerTitle')}
+                    </span>
+                  </div>
+                  <p className="dash-verif-note">
+                    {t('verification.duplicateBannerNote')}
+                  </p>
+
+                  {verificationState.duplicate.similar_complaints.slice(0, 3).map((match) => (
+                    <div key={match.id} className="dash-verif-match">
+                      <div className="dash-verif-match-top">
+                        <strong>
+                          {match.id} &mdash; {match.title || match.id}
+                        </strong>
+                        <span className="dash-verif-score">
+                          {t('verification.similarityLabel')}: {Math.round(match.similarity * 100)}%
+                          {match.distance_km !== null && match.distance_km !== undefined && (
+                            <>
+                              {' '}
+                              &middot; {t('verification.distanceLabel')}:{' '}
+                              {match.distance_km < 1
+                                ? `${Math.round((match.distance_meters ?? match.distance_km * 1000))} m`
+                                : `${match.distance_km.toFixed(2)} km`}
+                            </>
+                          )}
+                        </span>
+                      </div>
+                      <p className="dash-verif-meta">
+                        {t('verification.statusLabel')}: <strong>{match.status || 'submitted'}</strong>
+                      </p>
+                      {match.explanation && (
+                        <p className="dash-verif-explanation">{match.explanation}</p>
+                      )}
+                      <div className="dash-verif-actions">
+                        {onViewExistingGrievance &&
+                          SAMPLE_GRIEVANCES.some((g) => g.id === match.id) && (
+                            <button
+                              type="button"
+                              className="dash-ai-chip-btn"
+                              onClick={() => handleViewMatchedGrievance(match.id)}
+                            >
+                              {t('verification.viewExistingBtn')}
+                            </button>
+                          )}
+                        <button
+                          type="button"
+                          className="dash-ai-chip-btn"
+                          onClick={() =>
+                            setActiveFollowId((prev) => (prev === match.id ? '' : match.id))
+                          }
+                        >
+                          {t('verification.followBtn')}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-action dash-btn-sm"
+                          onClick={() => setContinueAsSeparate(true)}
+                        >
+                          {t('verification.continueSeparateBtn')}
+                        </button>
+                      </div>
+
+                      {activeFollowId === match.id && (
+                        <div className="dash-verif-follow-box">
+                          <label
+                            className="auth-label"
+                            htmlFor={`follow-note-${match.id}`}
+                          >
+                            {t('verification.followNoteLabel')}
+                          </label>
+                          <textarea
+                            id={`follow-note-${match.id}`}
+                            rows="2"
+                            className="auth-input dash-textarea"
+                            value={followNote}
+                            onChange={(e) => setFollowNote(e.target.value)}
+                            placeholder={t('verification.followNotePlaceholder')}
+                          />
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-action dash-btn-sm"
+                            style={{ marginTop: '0.45rem' }}
+                            onClick={() => handleSubmitFollow(match.id)}
+                          >
+                            {t('verification.submitFollowBtn')}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+
+                  {followFeedback.message && (
+                    <p
+                      className={`dash-verif-feedback dash-verif-feedback-${followFeedback.type}`}
+                      role="status"
+                    >
+                      {followFeedback.message}
+                    </p>
+                  )}
+                  {continueAsSeparate && (
+                    <p className="dash-verif-feedback dash-verif-feedback-info" role="status">
+                      {t('verification.separateConfirmedNote')}
+                    </p>
+                  )}
+                </div>
+              )}
+
+            {verificationState.screening && (
+              <div
+                className={`dash-verif-card dash-verif-risk-${verificationState.screening.risk_category.toLowerCase()}`}
+                role="status"
+              >
+                <div className="dash-verif-header">
+                  <span className="dash-verif-title">{t('verification.screeningTitle')}</span>
+                  <span
+                    className={`dash-verif-badge dash-verif-risk-badge-${verificationState.screening.risk_category.toLowerCase()}`}
+                  >
+                    {t('verification.riskLabel')}:{' '}
+                    {t(`verification.riskLevels.${verificationState.screening.risk_category}`)}
+                  </span>
+                </div>
+                <p className="dash-verif-meta">
+                  <strong>{t('verification.recommendedActionLabel')}:</strong>{' '}
+                  {verificationState.screening.recommended_action}
+                </p>
+                {verificationState.screening.warning_signals?.length > 0 ? (
+                  <ul className="dash-verif-signals">
+                    {verificationState.screening.warning_signals.map((sig, idx) => (
+                      <li key={`${sig.code}-${idx}`}>{sig.message}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="dash-verif-explanation">{t('verification.noSignals')}</p>
+                )}
+                <p className="dash-verif-disclaimer">
+                  {t('verification.uncalibratedNote', {
+                    index: Number(verificationState.screening.heuristic_risk_index || 0).toFixed(2),
+                  })}
+                </p>
               </div>
             )}
 
