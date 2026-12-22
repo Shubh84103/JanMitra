@@ -38,10 +38,16 @@ class ExistingComplaintItem(BaseModel):
         ...,
         description="Non-empty string or integer identifier for an existing complaint.",
     )
+    title: str | None = Field(default=None)
     description: str | None = Field(
         default="",
         description="Complaint description text (empty or null records are skipped safely).",
     )
+    category: str | None = Field(default=None)
+    status: str | None = Field(default=None)
+    latitude: float | None = Field(default=None)
+    longitude: float | None = Field(default=None)
+    submitted_at: str | None = Field(default=None)
 
     @field_validator("id", mode="before")
     @classmethod
@@ -109,10 +115,18 @@ class ComplaintContext(BaseModel):
 class AnalyzeComplaintRequest(BaseModel):
     """Request body for ``POST /api/ai/analyze``."""
 
+    title: str | None = Field(default=None)
     description: str = Field(
         ...,
         description="Citizen complaint text to analyze.",
     )
+    claimed_category: str | None = Field(default=None)
+    latitude: float | None = Field(default=None)
+    longitude: float | None = Field(default=None)
+    city: str | None = Field(default=None)
+    submitted_at: str | None = Field(default=None)
+    image_metadata: dict[str, Any] | None = Field(default=None)
+    reporter_history: list[dict[str, Any]] | None = Field(default=None)
     context: ComplaintContext | None = Field(
         default=None,
         description="Optional structured context for priority assessment.",
@@ -144,8 +158,14 @@ class SimilarComplaintResponse(BaseModel):
     """Duplicate candidate entry returned by ``duplicate_detector``."""
 
     id: str
+    title: str | None = None
+    status: str | None = None
     similarity: float
+    dense_similarity: float | None = None
+    distance_km: float | None = None
     shared_terms: list[str] = Field(default_factory=list)
+    shared_concepts: list[str] = Field(default_factory=list)
+    explanation: str | None = None
 
 
 class DuplicateAnalysisResponse(BaseModel):
@@ -154,13 +174,20 @@ class DuplicateAnalysisResponse(BaseModel):
     evaluated: bool
     status: str
     is_duplicate: bool
+    possible_duplicate: bool = False
     highest_similarity: float
     threshold: float | None = None
     compared_count: int = 0
     skipped_empty_count: int = 0
     similar_complaints: list[SimilarComplaintResponse] = Field(default_factory=list)
+    warning_message: str | None = None
     method: str | None = None
     explanation: str
+    uses_dense_embeddings: bool = False
+    fallback_used: bool = True
+    dense_embedding_status: str | None = None
+    dense_embedding_model: str | None = None
+    dense_embedding_error: str | None = None
 
 
 class LanguageInfoResponse(BaseModel):
@@ -209,6 +236,7 @@ class AnalyzeComplaintResponse(BaseModel):
     confidence: float
     confidence_type: str
     duplicate: DuplicateAnalysisResponse
+    suspicious_screening: dict[str, Any] | None = None
     language: LanguageInfoResponse
     explanation: ExplanationResponse
     methods: dict[str, str | None]

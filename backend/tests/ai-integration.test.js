@@ -132,6 +132,21 @@ describe('AI response validation and client error handling', () => {
     assert.equal(ok.data.priority, 'high');
     assert.equal(ok.data.ai_confidence, 0.9143);
 
+    const okObjExplanation = validateAiClassificationResponse({
+      category: 'Roads and Infrastructure',
+      priority: 'Medium',
+      recommended_department: 'Roads and Infrastructure Department',
+      confidence: 0.82,
+      explanation: {
+        overall_summary: 'Classified as Roads and Infrastructure with Medium priority.',
+      },
+    });
+    assert.equal(okObjExplanation.valid, true);
+    assert.equal(
+      okObjExplanation.data.ai_explanation,
+      'Classified as Roads and Infrastructure with Medium priority.'
+    );
+
     assert.equal(
       validateAiClassificationResponse({ category: 'Electricity', priority: 'urgent', confidence: 0.5 }).valid,
       false
