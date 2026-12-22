@@ -1,3 +1,5 @@
+import { useLanguage } from '../../i18n/LanguageContext.jsx'
+
 const STATUS_CLASS_MAP = {
   Submitted: 'status-badge status-submitted',
   Pending: 'status-badge status-pending',
@@ -6,8 +8,9 @@ const STATUS_CLASS_MAP = {
 }
 
 function StatusBadge({ status }) {
+  const { tStatus } = useLanguage()
   const className = STATUS_CLASS_MAP[status] || 'status-badge'
-  return <span className={className}>{status}</span>
+  return <span className={className}>{tStatus(status)}</span>
 }
 
 export default StatusBadge

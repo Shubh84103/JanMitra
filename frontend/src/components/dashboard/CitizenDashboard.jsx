@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { SAMPLE_GRIEVANCES } from '../../data/sampleGrievances.js'
+import { useLanguage } from '../../i18n/LanguageContext.jsx'
+import LanguageSwitcher from '../LanguageSwitcher.jsx'
 import DashboardOverview from './DashboardOverview.jsx'
 import GrievanceDetailModal from './GrievanceDetailModal.jsx'
 import MyGrievancesSection from './MyGrievancesSection.jsx'
@@ -9,11 +11,11 @@ import TrackStatusSection from './TrackStatusSection.jsx'
 import './CitizenDashboard.css'
 
 const NAV_ITEMS = [
-  { key: 'overview', label: 'Overview', icon: 'grid' },
-  { key: 'submit', label: 'Submit Grievance', icon: 'plus' },
-  { key: 'grievances', label: 'My Grievances', icon: 'list' },
-  { key: 'track', label: 'Track Status', icon: 'search' },
-  { key: 'profile', label: 'Profile', icon: 'user' },
+  { key: 'overview', labelKey: 'nav.overview', icon: 'grid' },
+  { key: 'submit', labelKey: 'nav.submitGrievance', icon: 'plus' },
+  { key: 'grievances', labelKey: 'nav.myGrievances', icon: 'list' },
+  { key: 'track', labelKey: 'nav.trackStatus', icon: 'search' },
+  { key: 'profile', labelKey: 'nav.profile', icon: 'user' },
 ]
 
 function NavIcon({ name }) {
@@ -84,6 +86,7 @@ function NavIcon({ name }) {
 }
 
 function CitizenDashboard({ onNavigateHome }) {
+  const { t } = useLanguage()
   const [activeSection, setActiveSection] = useState('overview')
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [selectedGrievance, setSelectedGrievance] = useState(null)
@@ -109,7 +112,7 @@ function CitizenDashboard({ onNavigateHome }) {
             type="button"
             className="dash-menu-btn"
             onClick={() => setSidebarOpen((prev) => !prev)}
-            aria-label={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-label={sidebarOpen ? t('nav.closeMenu') : t('nav.openMenu')}
             aria-expanded={sidebarOpen}
           >
             {sidebarOpen ? (
@@ -129,19 +132,20 @@ function CitizenDashboard({ onNavigateHome }) {
             onClick={onNavigateHome}
           >
             <span className="brand-mark" aria-hidden="true">JM</span>
-            <span className="brand-name">JanMitra</span>
+            <span className="brand-name">{t('brand.name')}</span>
           </button>
-          <span className="dash-portal-tag">Citizen Portal</span>
+          <span className="dash-portal-tag">{t('brand.citizenPortal')}</span>
         </div>
 
         <div className="dash-topbar-right">
-          <span className="dash-mode-badge">Prototype Mode</span>
+          <LanguageSwitcher id="dashboard-header-lang" />
+          <span className="dash-mode-badge">{t('brand.prototypeMode')}</span>
           <button
             type="button"
             className="dash-home-link"
             onClick={onNavigateHome}
           >
-            Back to Home
+            {t('common.backToHome')}
           </button>
         </div>
       </header>
@@ -157,7 +161,7 @@ function CitizenDashboard({ onNavigateHome }) {
 
         <aside
           className={`dash-sidebar${sidebarOpen ? ' dash-sidebar-open' : ''}`}
-          aria-label="Dashboard Navigation"
+          aria-label={t('brand.citizenPortal')}
         >
           <nav className="dash-sidebar-nav">
             {NAV_ITEMS.map((item) => {
@@ -171,7 +175,7 @@ function CitizenDashboard({ onNavigateHome }) {
                   aria-current={isActive ? 'page' : undefined}
                 >
                   <NavIcon name={item.icon} />
-                  <span>{item.label}</span>
+                  <span>{t(item.labelKey)}</span>
                 </button>
               )
             })}
@@ -184,7 +188,7 @@ function CitizenDashboard({ onNavigateHome }) {
               onClick={onNavigateHome}
             >
               <NavIcon name="logout" />
-              <span>Logout</span>
+              <span>{t('nav.logout')}</span>
             </button>
           </div>
         </aside>
