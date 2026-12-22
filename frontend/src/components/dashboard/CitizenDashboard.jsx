@@ -85,7 +85,7 @@ function NavIcon({ name }) {
   }
 }
 
-function CitizenDashboard({ onNavigateHome }) {
+function CitizenDashboard({ citizen = null, sessionToken = null, onNavigateHome, onLogout }) {
   const { t } = useLanguage()
   const [activeSection, setActiveSection] = useState('overview')
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -139,7 +139,9 @@ function CitizenDashboard({ onNavigateHome }) {
 
         <div className="dash-topbar-right">
           <LanguageSwitcher id="dashboard-header-lang" />
-          <span className="dash-mode-badge">{t('brand.prototypeMode')}</span>
+          <span className="dash-mode-badge">
+            {citizen ? t('dashboard.profile.verifiedBadge') : t('brand.prototypeMode')}
+          </span>
           <button
             type="button"
             className="dash-home-link"
@@ -185,7 +187,7 @@ function CitizenDashboard({ onNavigateHome }) {
             <button
               type="button"
               className="dash-nav-item dash-nav-logout"
-              onClick={onNavigateHome}
+              onClick={onLogout || onNavigateHome}
             >
               <NavIcon name="logout" />
               <span>{t('nav.logout')}</span>
@@ -201,7 +203,12 @@ function CitizenDashboard({ onNavigateHome }) {
               onViewGrievance={setSelectedGrievance}
             />
           )}
-          {activeSection === 'submit' && <SubmitGrievanceSection />}
+          {activeSection === 'submit' && (
+            <SubmitGrievanceSection
+              sessionToken={sessionToken}
+              onViewExistingGrievance={setSelectedGrievance}
+            />
+          )}
           {activeSection === 'grievances' && (
             <MyGrievancesSection
               grievances={SAMPLE_GRIEVANCES}
@@ -215,7 +222,7 @@ function CitizenDashboard({ onNavigateHome }) {
             />
           )}
           {activeSection === 'profile' && (
-            <ProfileSection onNavigateHome={onNavigateHome} />
+            <ProfileSection citizen={citizen} onNavigateHome={onNavigateHome} />
           )}
         </main>
       </div>

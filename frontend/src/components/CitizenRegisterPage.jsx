@@ -34,8 +34,9 @@ function mapApiError(result, t) {
   return result.message || t('auth.otpErrors.INTERNAL_SERVER_ERROR')
 }
 
-function CitizenRegisterPage({ onNavigate }) {
-  const { t } = useLanguage()
+function CitizenRegisterPage({ onNavigate, onRegistrationSuccess }) {
+  const { language, t } = useLanguage()
+  const [step, setStep] = useState('details') // 'details' | 'otp' | 'complete'
   const [values, setValues] = useState(getInitialValues)
   const [errors, setErrors] = useState({})
   const [touched, setTouched] = useState({})
@@ -47,12 +48,21 @@ function CitizenRegisterPage({ onNavigate }) {
   const [isVerifying, setIsVerifying] = useState(false)
   const [feedback, setFeedback] = useState({ type: '', code: '', params: {}, rawMessage: '' })
 
+  const redirectTimerRef = useRef(null)
   const fieldRefs = {
     fullName: useRef(null),
     phone: useRef(null),
     email: useRef(null),
     otp: useRef(null),
   }
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current)
+      }
+    }
+  }, [])
 
   useEffect(() => {
     if (cooldownSeconds <= 0) return undefined
@@ -108,14 +118,38 @@ function CitizenRegisterPage({ onNavigate }) {
     }))
   }
 
+  const validateDetailsStep = () => {
+    const fullNameError = validateFullName(values.fullName, t)
+    const phoneError = validatePhoneNumber(values.phone, t)
+    const emailError = validateEmail(values.email, { required: false, t })
+    const detailErrors = {}
+    if (fullNameError) detailErrors.fullName = fullNameError
+    if (phoneError) detailErrors.phone = phoneError
+    if (emailError) detailErrors.email = emailError
+
+    setTouched((prev) => ({ ...prev, fullName: true, phone: true, email: true }))
+    setErrors((prev) => ({ ...prev, fullName: fullNameError, phone: phoneError, email: emailError }))
+
+    const firstInvalid = ['fullName', 'phone', 'email'].find((field) => detailErrors[field])
+    if (firstInvalid) {
+      setFeedback({ type: '', code: '', params: {}, rawMessage: '' })
+      fieldRefs[firstInvalid].current?.focus()
+      return false
+    }
+    return true
+  }
+
   const handleSendOtp = async () => {
     if (isSendingOtp || cooldownSeconds > 0) return
+
+    if (step === 'details' && !validateDetailsStep()) {
+      return
+    }
 
     const phoneError = validatePhoneNumber(values.phone, t)
     setTouched((prev) => ({ ...prev, phone: true }))
     if (phoneError) {
       setErrors((prev) => ({ ...prev, phone: phoneError }))
-      setFeedback({ type: '', code: '', params: {}, rawMessage: '' })
       fieldRefs.phone.current?.focus()
       return
     }
@@ -150,6 +184,7 @@ function CitizenRegisterPage({ onNavigate }) {
     setOtpSentToPhone(normalizedPhone)
     setOtpExpiryMinutes(expiryMinutes)
     setCooldownSeconds(nextCooldown)
+    setStep('otp')
     setErrors((prev) => ({ ...prev, phone: '', otp: '' }))
     setFeedback({
       type: 'success',
@@ -160,9 +195,19 @@ function CitizenRegisterPage({ onNavigate }) {
     setTimeout(() => fieldRefs.otp.current?.focus(), 0)
   }
 
-  const handleSubmit = async (event) => {
+  const handleEditDetails = () => {
+    setStep('details')
+    setFeedback({ type: '', code: '', params: {}, rawMessage: '' })
+  }
+
+  const handleVerifySubmit = async (event) => {
     event.preventDefault()
     if (isVerifying) return
+
+    if (step === 'details') {
+      await handleSendOtp()
+      return
+    }
 
     const validationErrors = validateCitizenRegistration(values, { otpRequested, t })
     setTouched({
@@ -177,7 +222,10 @@ function CitizenRegisterPage({ onNavigate }) {
     const firstInvalid = fieldOrder.find((field) => validationErrors[field])
     if (firstInvalid) {
       setFeedback({ type: '', code: '', params: {}, rawMessage: '' })
-      fieldRefs[firstInvalid].current?.focus()
+      if (firstInvalid !== 'otp') {
+        setStep('details')
+      }
+      setTimeout(() => fieldRefs[firstInvalid].current?.focus(), 0)
       return
     }
 
@@ -189,6 +237,7 @@ function CitizenRegisterPage({ onNavigate }) {
       phone: values.phone.trim(),
       email: values.email.trim(),
       otp: values.otp.trim(),
+      preferredLanguage: language,
     })
     setIsVerifying(false)
 
@@ -207,12 +256,26 @@ function CitizenRegisterPage({ onNavigate }) {
       return
     }
 
-    const verifiedPhone = result.data?.user?.phone || otpSentToPhone || values.phone.trim()
+    // Only auto-login and redirect when the backend actually persisted the account.
+    if (result.data?.accountPersisted && result.data?.user) {
+      setStep('complete')
+      setFeedback({
+        type: 'success',
+        code: 'REGISTERED',
+        params: { phone: result.data.user.phone },
+        rawMessage: '',
+      })
+      redirectTimerRef.current = setTimeout(() => {
+        onRegistrationSuccess?.(result.data.user, result.data.sessionToken || null)
+      }, 600)
+      return
+    }
+
     setFeedback({
-      type: 'info',
-      code: 'OTP_VERIFIED_PENDING_DB',
-      params: { phone: verifiedPhone },
-      rawMessage: '',
+      type: 'error',
+      code: 'DATABASE_NOT_CONFIGURED',
+      params: {},
+      rawMessage: result.data?.message || '',
     })
   }
 
@@ -232,8 +295,8 @@ function CitizenRegisterPage({ onNavigate }) {
       phone: feedback.params.phone || otpSentToPhone,
       minutes: feedback.params.minutes || otpExpiryMinutes,
     })
-  } else if (feedback.code === 'OTP_VERIFIED_PENDING_DB') {
-    renderedFeedback = t('auth.otpVerifiedPendingDb', { phone: feedback.params.phone })
+  } else if (feedback.code === 'REGISTERED') {
+    renderedFeedback = t('auth.registrationSuccess')
   } else if (feedback.code) {
     renderedFeedback = mapApiError(
       {
@@ -253,6 +316,9 @@ function CitizenRegisterPage({ onNavigate }) {
       : otpRequested
         ? t('auth.resendOtp')
         : t('auth.sendOtp')
+
+  const stepIndex = step === 'details' ? 0 : step === 'otp' ? 1 : 2
+  const steps = [t('auth.stepDetails'), t('auth.stepOtp'), t('auth.stepDone')]
 
   return (
     <AuthLayout
@@ -288,9 +354,27 @@ function CitizenRegisterPage({ onNavigate }) {
         </div>
       }
     >
-      <div className="auth-official-notice">
-        {t('auth.otpInstructions')}
-      </div>
+      <ol className="auth-stepper" aria-label={t('auth.citizenRegister.title')}>
+        {steps.map((label, idx) => (
+          <li
+            key={label}
+            className={`auth-step${idx < stepIndex ? ' auth-step-done' : ''}${idx === stepIndex ? ' auth-step-active' : ''}`}
+          >
+            <span className="auth-step-dot" aria-hidden="true">
+              {idx + 1}
+            </span>
+            <span className="auth-step-label">{label}</span>
+          </li>
+        ))}
+      </ol>
+
+      {step !== 'complete' && (
+        <div className="auth-official-notice">
+          {step === 'otp'
+            ? t('auth.otpSentTo', { phone: otpSentToPhone || values.phone.trim() })
+            : t('auth.otpInstructions')}
+        </div>
+      )}
 
       {renderedFeedback && (
         <div
@@ -298,93 +382,125 @@ function CitizenRegisterPage({ onNavigate }) {
           role={feedback.type === 'error' ? 'alert' : 'status'}
         >
           {renderedFeedback}
+          {feedback.code === 'DUPLICATE_PHONE' && (
+            <div className="auth-duplicate-action">
+              <button
+                type="button"
+                className="auth-inline-link"
+                onClick={() => onNavigate('citizen-login')}
+              >
+                {t('auth.citizenRegister.loginLink')}
+              </button>
+            </div>
+          )}
         </div>
       )}
 
-      <form className="auth-form" onSubmit={handleSubmit} noValidate>
-        <FormField
-          inputRef={fieldRefs.fullName}
-          id="citizen-register-name"
-          name="fullName"
-          label={t('auth.citizenRegister.fullNameLabel')}
-          type="text"
-          value={values.fullName}
-          onChange={handleChange}
-          onBlur={handleBlur}
-          error={visibleErrors.fullName}
-          placeholder={t('auth.citizenRegister.fullNamePlaceholder')}
-          autoComplete="name"
-        />
+      {step === 'details' && (
+        <form className="auth-form" onSubmit={handleVerifySubmit} noValidate>
+          <FormField
+            inputRef={fieldRefs.fullName}
+            id="citizen-register-name"
+            name="fullName"
+            label={t('auth.citizenRegister.fullNameLabel')}
+            type="text"
+            value={values.fullName}
+            onChange={handleChange}
+            onBlur={handleBlur}
+            error={visibleErrors.fullName}
+            placeholder={t('auth.citizenRegister.fullNamePlaceholder')}
+            autoComplete="name"
+          />
 
-        <FormField
-          inputRef={fieldRefs.phone}
-          id="citizen-register-phone"
-          name="phone"
-          label={t('auth.citizenRegister.phoneLabel')}
-          type="tel"
-          value={values.phone}
-          onChange={handleChange}
-          onBlur={handleBlur}
-          error={visibleErrors.phone}
-          hint={t('auth.citizenRegister.phoneHint')}
-          placeholder={t('auth.citizenRegister.phonePlaceholder')}
-          autoComplete="tel"
-          inputMode="tel"
-        />
+          <FormField
+            inputRef={fieldRefs.phone}
+            id="citizen-register-phone"
+            name="phone"
+            label={t('auth.citizenRegister.phoneLabel')}
+            type="tel"
+            value={values.phone}
+            onChange={handleChange}
+            onBlur={handleBlur}
+            error={visibleErrors.phone}
+            hint={t('auth.citizenRegister.phoneHint')}
+            placeholder={t('auth.citizenRegister.phonePlaceholder')}
+            autoComplete="tel"
+            inputMode="tel"
+          />
 
-        <div className="auth-otp-actions">
+          <FormField
+            inputRef={fieldRefs.email}
+            id="citizen-register-email"
+            name="email"
+            label={t('auth.citizenRegister.emailLabel')}
+            type="email"
+            required={false}
+            optionalLabel={t('common.optional')}
+            value={values.email}
+            onChange={handleChange}
+            onBlur={handleBlur}
+            error={visibleErrors.email}
+            placeholder={t('auth.citizenRegister.emailPlaceholder')}
+            autoComplete="email"
+            inputMode="email"
+          />
+
           <button
-            type="button"
-            className="btn btn-secondary btn-action auth-send-otp-btn"
-            onClick={handleSendOtp}
+            type="submit"
+            className="btn btn-primary auth-submit-btn"
             disabled={isSendingOtp || cooldownSeconds > 0}
           >
             {sendBtnLabel}
           </button>
-        </div>
+        </form>
+      )}
 
-        <FormField
-          inputRef={fieldRefs.otp}
-          id="citizen-register-otp"
-          name="otp"
-          label={t('auth.otpLabel')}
-          type="text"
-          value={values.otp}
-          onChange={handleChange}
-          onBlur={handleBlur}
-          error={visibleErrors.otp}
-          hint={t('auth.otpHint')}
-          placeholder={t('auth.otpPlaceholder')}
-          autoComplete="one-time-code"
-          inputMode="numeric"
-          maxLength={6}
-        />
+      {step === 'otp' && (
+        <form className="auth-form" onSubmit={handleVerifySubmit} noValidate>
+          <FormField
+            inputRef={fieldRefs.otp}
+            id="citizen-register-otp"
+            name="otp"
+            label={t('auth.otpLabel')}
+            type="text"
+            value={values.otp}
+            onChange={handleChange}
+            onBlur={handleBlur}
+            error={visibleErrors.otp}
+            hint={t('auth.otpHint')}
+            placeholder={t('auth.otpPlaceholder')}
+            autoComplete="one-time-code"
+            inputMode="numeric"
+            maxLength={6}
+          />
 
-        <FormField
-          inputRef={fieldRefs.email}
-          id="citizen-register-email"
-          name="email"
-          label={t('auth.citizenRegister.emailLabel')}
-          type="email"
-          required={false}
-          optionalLabel={t('common.optional')}
-          value={values.email}
-          onChange={handleChange}
-          onBlur={handleBlur}
-          error={visibleErrors.email}
-          placeholder={t('auth.citizenRegister.emailPlaceholder')}
-          autoComplete="email"
-          inputMode="email"
-        />
+          <button
+            type="submit"
+            className="btn btn-primary auth-submit-btn"
+            disabled={isVerifying}
+          >
+            {isVerifying ? t('auth.verifyingOtp') : t('auth.citizenRegister.submitBtn')}
+          </button>
 
-        <button
-          type="submit"
-          className="btn btn-primary auth-submit-btn"
-          disabled={isVerifying}
-        >
-          {isVerifying ? t('auth.verifyingOtp') : t('auth.citizenRegister.submitBtn')}
-        </button>
-      </form>
+          <div className="auth-otp-actions auth-otp-actions-split">
+            <button
+              type="button"
+              className="btn btn-secondary btn-action auth-send-otp-btn"
+              onClick={handleSendOtp}
+              disabled={isSendingOtp || cooldownSeconds > 0}
+            >
+              {sendBtnLabel}
+            </button>
+            <button
+              type="button"
+              className="auth-inline-link"
+              onClick={handleEditDetails}
+            >
+              {t('auth.editDetails')}
+            </button>
+          </div>
+        </form>
+      )}
     </AuthLayout>
   )
 }

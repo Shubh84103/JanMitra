@@ -6,6 +6,7 @@ import CitizenRegisterPage from './components/CitizenRegisterPage.jsx'
 import LanguageSelectionScreen from './components/LanguageSelectionScreen.jsx'
 import LanguageSwitcher from './components/LanguageSwitcher.jsx'
 import OfficialLoginPage from './components/OfficialLoginPage.jsx'
+import OfficialReviewPortal from './components/official/OfficialReviewPortal.jsx'
 import { useLanguage } from './i18n/LanguageContext.jsx'
 
 const HASH_TO_VIEW = {
@@ -13,6 +14,7 @@ const HASH_TO_VIEW = {
   '#login': 'citizen-login',
   '#register': 'citizen-register',
   '#official-login': 'official-login',
+  '#official-review': 'official-review',
   '#dashboard': 'dashboard',
 }
 
@@ -22,6 +24,7 @@ const VIEW_TO_HASH = {
   'citizen-login': '#login',
   'citizen-register': '#register',
   'official-login': '#official-login',
+  'official-review': '#official-review',
   dashboard: '#dashboard',
 }
 
@@ -33,8 +36,25 @@ function getViewFromHash(hasSelectedLanguage) {
   return 'home'
 }
 
+const SESSION_STORAGE_KEY = 'janmitra_citizen_session'
+
+function readStoredSession() {
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (parsed && parsed.user && parsed.user.phone) {
+      return parsed
+    }
+  } catch {
+    // Ignore storage read errors.
+  }
+  return null
+}
+
 function App() {
   const { hasSelectedLanguage, t } = useLanguage()
+  const [citizenSession, setCitizenSession] = useState(readStoredSession)
   const [activeView, setActiveView] = useState(() =>
     getViewFromHash(hasSelectedLanguage)
   )
@@ -56,16 +76,54 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  const handleRegistrationSuccess = (user, sessionToken) => {
+    const nextSession = { user, sessionToken }
+    setCitizenSession(nextSession)
+    try {
+      window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(nextSession))
+    } catch {
+      // Ignore storage write errors.
+    }
+    navigate('dashboard')
+  }
+
+  const handleLogout = () => {
+    setCitizenSession(null)
+    try {
+      window.sessionStorage.removeItem(SESSION_STORAGE_KEY)
+    } catch {
+      // Ignore storage write errors.
+    }
+    navigate('home')
+  }
+
   if (activeView === 'language') {
     return (
       <LanguageSelectionScreen
-        onContinue={() => navigate('citizen-login')}
+        onContinue={() => navigate('citizen-register')}
+      />
+    )
+  }
+
+  if (activeView === 'official-review') {
+    return (
+      <OfficialReviewPortal
+        onNavigateHome={() => navigate('home')}
+        onNavigate={navigate}
+        sessionToken={null}
       />
     )
   }
 
   if (activeView === 'dashboard') {
-    return <CitizenDashboard onNavigateHome={() => navigate('home')} />
+    return (
+      <CitizenDashboard
+        citizen={citizenSession?.user || null}
+        sessionToken={citizenSession?.sessionToken || null}
+        onNavigateHome={() => navigate('home')}
+        onLogout={handleLogout}
+      />
+    )
   }
 
   return (
@@ -137,7 +195,11 @@ function App() {
           <CitizenLoginPage key="citizen-login" onNavigate={navigate} />
         )}
         {activeView === 'citizen-register' && (
-          <CitizenRegisterPage key="citizen-register" onNavigate={navigate} />
+          <CitizenRegisterPage
+            key="citizen-register"
+            onNavigate={navigate}
+            onRegistrationSuccess={handleRegistrationSuccess}
+          />
         )}
         {activeView === 'official-login' && (
           <OfficialLoginPage key="official-login" onNavigate={navigate} />

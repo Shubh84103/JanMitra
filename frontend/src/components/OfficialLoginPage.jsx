@@ -111,6 +111,15 @@ function OfficialLoginPage({ onNavigate }) {
               {t('auth.officialLogin.registerLink')}
             </button>
           </p>
+          <p>
+            <button
+              type="button"
+              className="auth-inline-link"
+              onClick={() => onNavigate('official-review')}
+            >
+              {t('review.openReviewLink')}
+            </button>
+          </p>
         </div>
       }
     >

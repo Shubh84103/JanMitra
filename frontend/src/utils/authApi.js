@@ -56,11 +56,12 @@ export function sendRegistrationOtp(phone) {
   })
 }
 
-export function verifyRegistrationOtp({ fullName, phone, email, otp }) {
+export function verifyRegistrationOtp({ fullName, phone, email, otp, preferredLanguage }) {
   return postJson('/api/auth/register/verify-otp', {
     fullName,
     phone,
     email,
     otp,
+    preferredLanguage,
   })
 }
