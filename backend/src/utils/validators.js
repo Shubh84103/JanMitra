@@ -132,3 +132,33 @@ export function validateCreateOfficerInput(body) {
 
   return { email, password, full_name, phone };
 }
+
+const UID_REGEX = /^[A-Za-z0-9]{8,}$/;
+
+export function validateOfficialUidLoginInput(body) {
+  if (!body || typeof body !== 'object') {
+    throw new AppError('Request body must be a JSON object', 400, 'INVALID_BODY');
+  }
+
+  const errors = [];
+  const rawUid = typeof body.uid === 'string' ? body.uid : '';
+  const uid = rawUid.toUpperCase();
+
+  if (!rawUid.trim()) {
+    errors.push({ field: 'uid', message: 'Government Unique ID (UID) is required' });
+  } else if (!UID_REGEX.test(rawUid)) {
+    errors.push({
+      field: 'uid',
+      message:
+        'UID must contain at least 8 letters or numbers. Special characters and spaces are not allowed.',
+    });
+  }
+
+  const password = validatePassword(body.password, errors, { requireStrength: false });
+
+  if (errors.length > 0) {
+    throw new AppError('Validation failed', 400, 'VALIDATION_ERROR', errors);
+  }
+
+  return { uid, password };
+}

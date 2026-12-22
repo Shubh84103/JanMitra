@@ -4,6 +4,7 @@ import {
   listComplaints,
   reanalyzeComplaint,
   submitComplaint,
+  trackComplaintByCode,
   updateComplaintStatus,
 } from '../services/complaint.service.js';
 import {
@@ -98,6 +99,18 @@ export async function postReanalyzeComplaint(req, res, next) {
       status: 'ok',
       message: 'Complaint reanalyzed successfully',
       data: { complaint },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getTrackedComplaint(req, res, next) {
+  try {
+    const result = await trackComplaintByCode(req.params.trackingId, req.user);
+    res.status(200).json({
+      status: 'ok',
+      data: result,
     });
   } catch (err) {
     next(err);

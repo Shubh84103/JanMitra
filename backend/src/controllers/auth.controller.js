@@ -5,9 +5,11 @@ import {
   logoutUser,
   registerCitizen,
 } from '../services/auth.service.js';
+import { defaultOfficialAuthService } from '../services/officialAuth.service.js';
 import {
   validateCreateOfficerInput,
   validateLoginInput,
+  validateOfficialUidLoginInput,
   validateRegisterInput,
 } from '../utils/validators.js';
 
@@ -80,4 +82,49 @@ export async function registerOfficer(req, res, next) {
   } catch (err) {
     next(err);
   }
+}
+
+export async function loginOfficial(req, res, next) {
+  try {
+    const input = validateOfficialUidLoginInput(req.body);
+    const result = await defaultOfficialAuthService.loginOfficial(input);
+
+    res.status(200).json({
+      status: 'ok',
+      message: 'Official login successful',
+      data: result,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function loginHod(req, res, next) {
+  try {
+    const input = validateOfficialUidLoginInput(req.body);
+    const result = await defaultOfficialAuthService.loginHod(input);
+
+    res.status(200).json({
+      status: 'ok',
+      message: 'HOD login successful',
+      data: result,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getOfficialMe(req, res) {
+  res.status(200).json({
+    status: 'ok',
+    data: { user: req.official },
+  });
+}
+
+export async function logoutOfficial(req, res) {
+  defaultOfficialAuthService.revokeOfficialToken(req.accessToken);
+  res.status(200).json({
+    status: 'ok',
+    message: 'Logged out successfully',
+  });
 }

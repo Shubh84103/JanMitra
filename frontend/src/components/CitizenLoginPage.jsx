@@ -25,15 +25,15 @@ function CitizenLoginPage({ onNavigate }) {
   const phoneRef = useRef(null)
   const otpRef = useRef(null)
 
-  const getFieldError = (field, nextValues, nextOtpRequested = otpRequested) => {
+  const getFieldError = (field, nextValues) => {
     if (field === 'phone') return validatePhoneNumber(nextValues.phone, t)
-    if (field === 'otp') return validateOtp(nextValues.otp, { otpRequested: nextOtpRequested, t })
+    if (field === 'otp') return validateOtp(nextValues.otp, { otpRequested: true, t })
     return ''
   }
 
   const handleChange = (event) => {
     const { name, value } = event.target
-    const sanitizedValue = name === 'otp' ? value.replace(/\D/g, '').slice(0, 6) : value
+    const sanitizedValue = name === 'otp' ? value.replace(/\D/g, '') : value
     const nextValues = { ...values, [name]: sanitizedValue }
     setValues(nextValues)
     setStatusMessage('')
@@ -66,14 +66,14 @@ function CitizenLoginPage({ onNavigate }) {
 
     setErrors((prev) => ({ ...prev, phone: '', otp: '' }))
     setOtpRequested(true)
-    setOtpInfoKey('auth.otpSentNotice')
+    setOtpInfoKey('demo')
     setStatusMessage('')
     setTimeout(() => otpRef.current?.focus(), 0)
   }
 
   const handleSubmit = (event) => {
     event.preventDefault()
-    const validationErrors = validateCitizenLogin(values, { otpRequested, t })
+    const validationErrors = validateCitizenLogin(values, { otpRequested: true, t })
     setTouched({ phone: true, otp: true })
     setErrors(validationErrors)
 
@@ -87,13 +87,23 @@ function CitizenLoginPage({ onNavigate }) {
       return
     }
 
-    setStatusMessage(t('auth.citizenLogin.validationSuccess'))
+    sessionStorage.setItem(
+      'janmitra_user',
+      JSON.stringify({
+        phone: values.phone.trim(),
+        role: 'citizen',
+        demoMode: true,
+      })
+    )
+    setOtpInfoKey('')
+    setStatusMessage('Demo login successful! Opening Citizen Dashboard...')
+    onNavigate('dashboard')
   }
 
   // Re-evaluate visible error messages immediately when language switches.
   const visibleErrors = {
     phone: touched.phone && errors.phone ? validatePhoneNumber(values.phone, t) : '',
-    otp: touched.otp && errors.otp ? validateOtp(values.otp, { otpRequested, t }) : '',
+    otp: touched.otp && errors.otp ? validateOtp(values.otp, { otpRequested: true, t }) : '',
   }
 
   return (
@@ -135,7 +145,7 @@ function CitizenLoginPage({ onNavigate }) {
 
       {otpInfoKey && !statusMessage && (
         <div className="auth-status auth-status-otp" role="status">
-          {t(otpInfoKey)}
+          Demo login mode: enter any 6-digit numeric OTP (for example, 123456) and click Verify OTP &amp; Sign In.
         </div>
       )}
 
@@ -186,7 +196,6 @@ function CitizenLoginPage({ onNavigate }) {
           placeholder={t('auth.otpPlaceholder')}
           autoComplete="one-time-code"
           inputMode="numeric"
-          maxLength={6}
         />
 
         <button type="submit" className="btn btn-primary auth-submit-btn">

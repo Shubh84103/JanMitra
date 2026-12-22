@@ -5,6 +5,7 @@ import {
   getComplaint,
   getComplaints,
   getComplaintStatusHistory,
+  getTrackedComplaint,
   patchComplaintStatus,
   postReanalyzeComplaint,
 } from '../controllers/complaint.controller.js';
@@ -17,6 +18,7 @@ router.use(authenticate);
 
 router.post('/', authorize('citizen'), createComplaint);
 router.get('/', authorize('citizen', 'officer', 'admin'), getComplaints);
+router.get('/track/:trackingId', authorize('citizen', 'officer', 'admin'), getTrackedComplaint);
 router.get('/:id', authorize('citizen', 'officer', 'admin'), getComplaint);
 router.post('/:id/assign', authorize('admin'), postAssignComplaint);
 router.post('/:id/reanalyze', authorize('admin'), postReanalyzeComplaint);

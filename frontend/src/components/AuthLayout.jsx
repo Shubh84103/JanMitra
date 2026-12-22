@@ -14,12 +14,13 @@ function AuthLayout({
   integrationNote,
 }) {
   const { t } = useLanguage()
-  const isOfficial = variant === 'official'
+  const isOfficial = variant === 'official' || variant === 'hod'
 
   const authTabs = [
     { key: 'citizen-login', label: t('auth.tabCitizenLogin') },
     { key: 'citizen-register', label: t('auth.tabCitizenRegister') },
     { key: 'official-login', label: t('auth.tabOfficialLogin') },
+    { key: 'hod-login', label: 'HOD Login' },
   ]
 
   return (

@@ -1,19 +1,26 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import CitizenDashboard from './components/dashboard/CitizenDashboard.jsx'
+import HodDashboard from './components/dashboard/HodDashboard.jsx'
+import OfficialDashboard from './components/dashboard/OfficialDashboard.jsx'
 import CitizenLoginPage from './components/CitizenLoginPage.jsx'
 import CitizenRegisterPage from './components/CitizenRegisterPage.jsx'
+import HodLoginPage from './components/HodLoginPage.jsx'
 import LanguageSelectionScreen from './components/LanguageSelectionScreen.jsx'
 import LanguageSwitcher from './components/LanguageSwitcher.jsx'
 import OfficialLoginPage from './components/OfficialLoginPage.jsx'
 import { useLanguage } from './i18n/LanguageContext.jsx'
+import { clearOfficialSession, getOfficialSession } from './utils/authApi.js'
 
 const HASH_TO_VIEW = {
   '#language': 'language',
   '#login': 'citizen-login',
   '#register': 'citizen-register',
   '#official-login': 'official-login',
+  '#hod-login': 'hod-login',
   '#dashboard': 'dashboard',
+  '#official-dashboard': 'official-dashboard',
+  '#hod-dashboard': 'hod-dashboard',
 }
 
 const VIEW_TO_HASH = {
@@ -22,7 +29,10 @@ const VIEW_TO_HASH = {
   'citizen-login': '#login',
   'citizen-register': '#register',
   'official-login': '#official-login',
+  'hod-login': '#hod-login',
   dashboard: '#dashboard',
+  'official-dashboard': '#official-dashboard',
+  'hod-dashboard': '#hod-dashboard',
 }
 
 function getViewFromHash(hasSelectedLanguage) {
@@ -33,6 +43,24 @@ function getViewFromHash(hasSelectedLanguage) {
   return 'home'
 }
 
+function hasCitizenSession() {
+  try {
+    return Boolean(
+      sessionStorage.getItem('janmitra_user') ||
+        sessionStorage.getItem('janmitra_access_token')
+    )
+  } catch {
+    return false
+  }
+}
+
+function clearCitizenSession() {
+  sessionStorage.removeItem('janmitra_user')
+  sessionStorage.removeItem('janmitra_access_token')
+  sessionStorage.removeItem('janmitra_refresh_token')
+  sessionStorage.removeItem('janmitra_expires_at')
+}
+
 function App() {
   const { hasSelectedLanguage, t } = useLanguage()
   const [activeView, setActiveView] = useState(() =>
@@ -41,19 +69,61 @@ function App() {
 
   useEffect(() => {
     const handleHashChange = () => {
-      setActiveView(getViewFromHash(hasSelectedLanguage))
+      const next = getViewFromHash(hasSelectedLanguage)
+      if (next === 'dashboard' && !hasCitizenSession()) {
+        setActiveView('citizen-login')
+        window.location.hash = '#login'
+        return
+      }
+      if (next === 'official-dashboard' && getOfficialSession()?.user?.role !== 'OFFICIAL') {
+        setActiveView('official-login')
+        window.location.hash = '#official-login'
+        return
+      }
+      if (next === 'hod-dashboard' && getOfficialSession()?.user?.role !== 'HOD') {
+        setActiveView('hod-login')
+        window.location.hash = '#hod-login'
+        return
+      }
+      setActiveView(next)
     }
     window.addEventListener('hashchange', handleHashChange)
     return () => window.removeEventListener('hashchange', handleHashChange)
   }, [hasSelectedLanguage])
 
   const navigate = (view) => {
-    const nextHash = VIEW_TO_HASH[view] || '#welcome'
-    setActiveView(view)
+    let targetView = view
+    if (view === 'dashboard' && !hasCitizenSession()) {
+      targetView = 'citizen-login'
+    } else if (
+      view === 'official-dashboard' &&
+      getOfficialSession()?.user?.role !== 'OFFICIAL'
+    ) {
+      targetView = 'official-login'
+    } else if (view === 'hod-dashboard' && getOfficialSession()?.user?.role !== 'HOD') {
+      targetView = 'hod-login'
+    }
+    const nextHash = VIEW_TO_HASH[targetView] || '#welcome'
+    setActiveView(targetView)
     if (window.location.hash !== nextHash) {
       window.location.hash = nextHash
     }
     window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const handleLogout = () => {
+    clearCitizenSession()
+    navigate('citizen-login')
+  }
+
+  const handleOfficialLogout = () => {
+    clearOfficialSession()
+    navigate('official-login')
+  }
+
+  const handleHodLogout = () => {
+    clearOfficialSession()
+    navigate('hod-login')
   }
 
   if (activeView === 'language') {
@@ -65,7 +135,57 @@ function App() {
   }
 
   if (activeView === 'dashboard') {
-    return <CitizenDashboard onNavigateHome={() => navigate('home')} />
+    if (!hasCitizenSession()) {
+      return (
+        <div className="app-shell">
+          <main className="main-auth">
+            <CitizenLoginPage key="citizen-login" onNavigate={navigate} />
+          </main>
+        </div>
+      )
+    }
+    return (
+      <CitizenDashboard
+        onNavigateHome={() => navigate('home')}
+        onLogout={handleLogout}
+      />
+    )
+  }
+
+  if (activeView === 'official-dashboard') {
+    if (getOfficialSession()?.user?.role !== 'OFFICIAL') {
+      return (
+        <div className="app-shell">
+          <main className="main-auth">
+            <OfficialLoginPage key="official-login" onNavigate={navigate} />
+          </main>
+        </div>
+      )
+    }
+    return (
+      <OfficialDashboard
+        onNavigateHome={() => navigate('home')}
+        onLogout={handleOfficialLogout}
+      />
+    )
+  }
+
+  if (activeView === 'hod-dashboard') {
+    if (getOfficialSession()?.user?.role !== 'HOD') {
+      return (
+        <div className="app-shell">
+          <main className="main-auth">
+            <HodLoginPage key="hod-login" onNavigate={navigate} />
+          </main>
+        </div>
+      )
+    }
+    return (
+      <HodDashboard
+        onNavigateHome={() => navigate('home')}
+        onLogout={handleHodLogout}
+      />
+    )
   }
 
   return (
@@ -116,6 +236,13 @@ function App() {
           </button>
           <button
             type="button"
+            className={`nav-link-btn${activeView === 'hod-login' ? ' nav-link-btn-active' : ''}`}
+            onClick={() => navigate('hod-login')}
+          >
+            HOD Login
+          </button>
+          <button
+            type="button"
             className={`nav-link-btn${activeView === 'citizen-login' ? ' nav-link-btn-active' : ''}`}
             onClick={() => navigate('citizen-login')}
           >
@@ -141,6 +268,9 @@ function App() {
         )}
         {activeView === 'official-login' && (
           <OfficialLoginPage key="official-login" onNavigate={navigate} />
+        )}
+        {activeView === 'hod-login' && (
+          <HodLoginPage key="hod-login" onNavigate={navigate} />
         )}
 
         {activeView === 'home' && (

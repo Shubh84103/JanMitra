@@ -120,6 +120,23 @@ export function validateCreateComplaintInput(body) {
     }
   }
 
+  let category = null;
+  if (body.category !== undefined && body.category !== null && body.category !== '') {
+    if (typeof body.category !== 'string') {
+      errors.push({ field: 'category', message: 'Category must be a string' });
+    } else {
+      const trimmedCat = body.category.trim();
+      if (trimmedCat.length > 100) {
+        errors.push({
+          field: 'category',
+          message: 'Category must not exceed 100 characters',
+        });
+      } else if (trimmedCat.length > 0) {
+        category = trimmedCat;
+      }
+    }
+  }
+
   if (errors.length > 0) {
     throw new AppError('Validation failed', 400, 'VALIDATION_ERROR', errors);
   }
@@ -127,6 +144,7 @@ export function validateCreateComplaintInput(body) {
   return {
     title,
     description,
+    category,
     latitude,
     longitude,
     language,
@@ -214,8 +232,65 @@ export function validateUpdateStatusInput(body) {
     }
   }
 
+  let resolution_description = null;
+  if (
+    body.resolution_description !== undefined &&
+    body.resolution_description !== null &&
+    body.resolution_description !== ''
+  ) {
+    if (typeof body.resolution_description !== 'string') {
+      errors.push({
+        field: 'resolution_description',
+        message: 'resolution_description must be a string',
+      });
+    } else {
+      const trimmedRes = body.resolution_description.trim();
+      if (trimmedRes.length > 2000) {
+        errors.push({
+          field: 'resolution_description',
+          message: 'resolution_description must not exceed 2000 characters',
+        });
+      } else if (trimmedRes.length > 0) {
+        resolution_description = trimmedRes;
+      }
+    }
+  }
+
+  if (status === 'resolved' && !resolution_description && !remarks) {
+    errors.push({
+      field: 'resolution_description',
+      message: 'A resolution description (or remarks) is required when marking a complaint as resolved',
+    });
+  }
+
+  const action_taken =
+    typeof body.action_taken === 'string' && body.action_taken.trim()
+      ? body.action_taken.trim().slice(0, 500)
+      : null;
+
+  const after_photo_url =
+    typeof body.after_photo_url === 'string' && body.after_photo_url.trim()
+      ? body.after_photo_url.trim().slice(0, 2000)
+      : null;
+
+  const department_name =
+    typeof body.department_name === 'string' && body.department_name.trim()
+      ? body.department_name.trim().slice(0, 150)
+      : null;
+
   if (errors.length > 0) {
     throw new AppError('Validation failed', 400, 'VALIDATION_ERROR', errors);
+  }
+
+  if (status === 'resolved') {
+    return {
+      status,
+      remarks,
+      resolution_description: resolution_description || remarks,
+      action_taken,
+      after_photo_url,
+      department_name,
+    };
   }
 
   return { status, remarks };

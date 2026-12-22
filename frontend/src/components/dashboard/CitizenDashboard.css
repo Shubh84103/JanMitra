@@ -1576,3 +1576,251 @@
     min-width: 0;
   }
 }
+
+.dash-title-suggestion {
+  margin-top: 0.4rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-soft);
+}
+
+.dash-title-suggestion-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.dash-sachivalayam-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.dash-sachivalayam-search {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin-top: 0.5rem;
+}
+
+.dash-sachivalayam-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.dash-sachivalayam-map-wrap {
+  border-radius: 0.65rem;
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+}
+
+.dash-sachivalayam-map {
+  width: 100%;
+  height: 280px;
+  border: 0;
+  display: block;
+}
+
+.dash-sachivalayam-nearby {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.dash-officer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.dash-officer-card {
+  padding: 1rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--color-primary);
+  background: var(--color-surface-soft);
+}
+
+.dash-officer-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-text);
+  margin-bottom: 0.2rem;
+}
+
+.dash-officer-designation {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-primary-dark);
+  margin-bottom: 0.75rem;
+}
+
+.dash-officer-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.83rem;
+}
+
+.dash-officer-meta dt {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.dash-officer-meta dd {
+  color: var(--color-text);
+}
+
+.dash-ba-section {
+  margin: 1rem 0;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg);
+}
+
+.dash-ba-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.9rem;
+}
+
+.dash-ba-heading {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+}
+
+.dash-ba-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.dash-ba-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.dash-ba-before {
+  border-top: 3px solid #dc2626;
+}
+
+.dash-ba-after {
+  border-top: 3px solid var(--color-primary);
+}
+
+.dash-ba-pill {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.dash-ba-pill-before {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.dash-ba-pill-after {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.dash-ba-photo-box {
+  border-radius: 0.5rem;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-soft);
+  min-height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dash-ba-photo {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.dash-ba-no-photo {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  padding: 1rem;
+  text-align: center;
+}
+
+.dash-ba-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  font-size: 0.85rem;
+}
+
+.dash-ba-meta dt {
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.dash-ba-meta dd {
+  color: var(--color-text);
+}
+
+@media (max-width: 720px) {
+  .dash-ba-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dash-title-autocomplete {
+  list-style: none;
+  margin-top: 0.55rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.dash-title-autocomplete-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.45rem;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.88rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.dash-title-autocomplete-btn:hover {
+  background: #eaf5ee;
+  border-color: var(--color-primary);
+}
+
+.dash-title-autocomplete-text {
+  font-weight: 600;
+}

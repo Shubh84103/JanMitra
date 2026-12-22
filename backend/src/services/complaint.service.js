@@ -1,9 +1,27 @@
+import crypto from 'node:crypto';
 import { supabase } from '../config/supabase.js';
 import { isValidStatusTransition } from '../utils/complaint.validators.js';
 import { AppError } from '../utils/errors.js';
 import { createAiService } from './ai.service.js';
 import { createNotificationService } from './notification.service.js';
 import { createRoutingService } from './routing.service.js';
+
+export function generateTrackingId() {
+  const year = new Date().getUTCFullYear();
+  const suffix = crypto.randomBytes(4).toString('hex').toUpperCase();
+  return `JM-${year}-${suffix}`;
+}
+
+export function attachTrackingId(complaint) {
+  if (!complaint) return complaint;
+  if (complaint.tracking_id) return complaint;
+  const year = new Date(complaint.created_at || Date.now()).getUTCFullYear();
+  const hex = String(complaint.id || '').replace(/-/g, '').slice(0, 8).toUpperCase();
+  return {
+    ...complaint,
+    tracking_id: `JM-${year}-${hex}`,
+  };
+}
 
 /**
  * Factory for complaint service operations. Accepts dependencies for testability.
@@ -156,20 +174,47 @@ export function createComplaintService(
     return updatedComplaint;
   }
 
-  async function submitComplaint(citizenId, { title, description, latitude, longitude, language }) {
-    const { data: complaint, error } = await db
+  async function submitComplaint(
+    citizenId,
+    { title, description, category = null, latitude, longitude, language }
+  ) {
+    const trackingId = generateTrackingId();
+    const insertPayload = {
+      citizen_id: citizenId,
+      title,
+      description,
+      latitude,
+      longitude,
+      language,
+      status: 'submitted',
+      tracking_id: trackingId,
+    };
+    if (category) {
+      insertPayload.category = category;
+    }
+
+    let { data: complaint, error } = await db
       .from('complaints')
-      .insert({
-        citizen_id: citizenId,
-        title,
-        description,
-        latitude,
-        longitude,
-        language,
-        status: 'submitted',
-      })
+      .insert(insertPayload)
       .select('*')
       .single();
+
+    // Graceful fallback if migration 004 (tracking_id column) hasn't been applied yet
+    if (
+      error &&
+      (error.code === '42703' ||
+        error.code === 'PGRST204' ||
+        String(error.message || '').toLowerCase().includes('tracking_id'))
+    ) {
+      const { tracking_id: _omitted, ...fallbackPayload } = insertPayload;
+      const retry = await db
+        .from('complaints')
+        .insert(fallbackPayload)
+        .select('*')
+        .single();
+      complaint = retry.data;
+      error = retry.error;
+    }
 
     if (error || !complaint) {
       if (error) {
@@ -214,13 +259,14 @@ export function createComplaintService(
         reason: aiResult.reason,
         message: aiResult.message,
       });
-      return complaint;
+      return attachTrackingId(complaint);
     }
 
-    return applyAiClassification(complaint, aiResult.data, {
+    const enriched = await applyAiClassification(complaint, aiResult.data, {
       changedBy: null,
       throwOnDbError: false,
     });
+    return attachTrackingId(enriched);
   }
 
   async function reanalyzeComplaint(complaintId, adminUser) {
@@ -306,7 +352,7 @@ export function createComplaintService(
 
     const total = count ?? 0;
     return {
-      complaints: complaints || [],
+      complaints: (complaints || []).map(attachTrackingId),
       pagination: {
         page,
         limit,
@@ -319,10 +365,36 @@ export function createComplaintService(
   async function getComplaintById(complaintId, user) {
     const complaint = await findComplaintOrThrow(complaintId);
     await ensureComplaintAccess(complaint, user);
-    return complaint;
+
+    let resolution = null;
+    try {
+      const { data: resRow, error: resErr } = await db
+        .from('complaint_resolutions')
+        .select('*')
+        .eq('complaint_id', complaintId)
+        .maybeSingle();
+      if (!resErr && resRow) {
+        resolution = resRow;
+      }
+    } catch {
+      // Ignore if complaint_resolutions table is not yet migrated
+    }
+
+    return attachTrackingId(resolution ? { ...complaint, resolution } : complaint);
   }
 
-  async function updateComplaintStatus(complaintId, user, { status: nextStatus, remarks }) {
+  async function updateComplaintStatus(
+    complaintId,
+    user,
+    {
+      status: nextStatus,
+      remarks,
+      resolution_description = null,
+      action_taken = null,
+      after_photo_url = null,
+      department_name = null,
+    }
+  ) {
     if (user.role !== 'officer' && user.role !== 'admin') {
       throw new AppError(
         'Only assigned officers or admins can update complaint status',
@@ -411,8 +483,38 @@ export function createComplaintService(
       new_status: nextStatus,
     });
 
+    let resolution = null;
+    if (nextStatus === 'resolved') {
+      try {
+        const { data: resRow, error: resErr } = await db
+          .from('complaint_resolutions')
+          .upsert(
+            {
+              complaint_id: complaintId,
+              resolved_by: user.id,
+              department_id: updatedComplaint.department_id || null,
+              department_name: department_name || updatedComplaint.category || null,
+              action_taken: action_taken || remarks || null,
+              resolution_description: resolution_description || remarks || 'Complaint resolved',
+              after_photo_url: after_photo_url || null,
+              verification_status: 'verified',
+              resolved_at: new Date().toISOString(),
+            },
+            { onConflict: 'complaint_id' }
+          )
+          .select('*')
+          .single();
+
+        if (!resErr && resRow) {
+          resolution = resRow;
+        }
+      } catch {
+        // Non-blocking if migration 006 has not been applied yet
+      }
+    }
+
     return {
-      complaint: updatedComplaint,
+      complaint: attachTrackingId(resolution ? { ...updatedComplaint, resolution } : updatedComplaint),
       history_entry: historyEntry,
     };
   }
@@ -434,6 +536,65 @@ export function createComplaintService(
     return history || [];
   }
 
+  async function trackComplaintByCode(trackingCode, user) {
+    const normalized = String(trackingCode || '').trim().toUpperCase();
+    if (!normalized) {
+      throw new AppError('Tracking ID is required', 400, 'VALIDATION_ERROR');
+    }
+
+    let query = db.from('complaints').select('*');
+    if (user.role === 'citizen') {
+      query = query.eq('citizen_id', user.id);
+    }
+
+    const { data: rows, error } = await query.order('created_at', { ascending: false });
+    if (error) {
+      throw new AppError('Failed to search complaint', 500, 'DATABASE_ERROR');
+    }
+
+    const enrichedRows = (rows || []).map(attachTrackingId);
+    const match = enrichedRows.find(
+      (c) =>
+        String(c.tracking_id || '').toUpperCase() === normalized ||
+        String(c.id || '').toUpperCase() === normalized
+    );
+
+    if (!match) {
+      throw new AppError(
+        `No grievance found with tracking ID '${normalized}'`,
+        404,
+        'COMPLAINT_NOT_FOUND'
+      );
+    }
+
+    await ensureComplaintAccess(match, user);
+
+    const { data: history } = await db
+      .from('status_history')
+      .select('*')
+      .eq('complaint_id', match.id)
+      .order('created_at', { ascending: true });
+
+    let resolution = null;
+    try {
+      const { data: resRow, error: resErr } = await db
+        .from('complaint_resolutions')
+        .select('*')
+        .eq('complaint_id', match.id)
+        .maybeSingle();
+      if (!resErr && resRow) {
+        resolution = resRow;
+      }
+    } catch {
+      // Ignore if complaint_resolutions table is not yet migrated
+    }
+
+    return {
+      complaint: resolution ? { ...match, resolution } : match,
+      history: history || [],
+    };
+  }
+
   return {
     submitComplaint,
     reanalyzeComplaint,
@@ -441,6 +602,7 @@ export function createComplaintService(
     getComplaintById,
     updateComplaintStatus,
     getComplaintHistory,
+    trackComplaintByCode,
   };
 }
 
@@ -452,3 +614,4 @@ export const listComplaints = defaultService.listComplaints;
 export const getComplaintById = defaultService.getComplaintById;
 export const updateComplaintStatus = defaultService.updateComplaintStatus;
 export const getComplaintHistory = defaultService.getComplaintHistory;
+export const trackComplaintByCode = defaultService.trackComplaintByCode;

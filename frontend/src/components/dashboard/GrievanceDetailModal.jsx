@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useLanguage } from '../../i18n/LanguageContext.jsx'
+import BeforeAfterComparison from './BeforeAfterComparison.jsx'
 import StatusBadge from './StatusBadge.jsx'
 
 function GrievanceDetailModal({ grievance, onClose, onTrack }) {
@@ -69,6 +70,8 @@ function GrievanceDetailModal({ grievance, onClose, onTrack }) {
             <h3 className="dash-subheading">{t('dashboard.modal.description')}</h3>
             <p className="dash-detail-copy">{grievance.description}</p>
           </div>
+
+          <BeforeAfterComparison grievance={grievance} />
 
           <dl className="dash-detail-grid">
             <div className="dash-detail-item">

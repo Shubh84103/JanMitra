@@ -1,5 +1,6 @@
 export const GRIEVANCE_CATEGORIES = [
   'Water Supply',
+  'Drainage',
   'Roads and Infrastructure',
   'Electricity',
   'Sanitation and Waste Management',
@@ -10,6 +11,7 @@ export const GRIEVANCE_CATEGORIES = [
   'Revenue and Land Administration',
   'Social Welfare',
   'Public Safety',
+  'Corruption',
   'Local Administration',
   'Other',
 ]

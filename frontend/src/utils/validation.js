@@ -101,3 +101,27 @@ export function validateOfficialLogin(values, t = defaultT) {
 
   return errors
 }
+
+const UID_REGEX = /^[A-Za-z0-9]{8,}$/
+
+export function validateUid(value) {
+  const raw = String(value || '')
+  if (!raw.trim()) {
+    return 'Government Unique ID (UID) is required.'
+  }
+  if (!UID_REGEX.test(raw)) {
+    return 'UID must contain at least 8 letters or numbers. Special characters and spaces are not allowed.'
+  }
+  return ''
+}
+
+export function validateOfficialUidLogin(values, t = defaultT) {
+  const errors = {}
+  const uidError = validateUid(values.uid)
+  const passwordError = validatePassword(values.password, t)
+
+  if (uidError) errors.uid = uidError
+  if (passwordError) errors.password = passwordError
+
+  return errors
+}

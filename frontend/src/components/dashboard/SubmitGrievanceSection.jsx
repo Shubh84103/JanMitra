@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  AI_CATEGORY_TO_SECTOR,
-  GRIEVANCE_CATEGORIES,
-} from '../../data/sampleGrievances.js'
+import { GRIEVANCE_CATEGORIES } from '../../data/sampleGrievances.js'
 import { useLanguage } from '../../i18n/LanguageContext.jsx'
-import { analyzeGrievanceText } from '../../utils/aiApi.js'
+import { classifyGrievanceSuggestions } from '../../utils/categorySuggester.js'
+import { submitGrievanceRecord } from '../../utils/grievanceApi.js'
 import {
   requestCurrentPosition,
   reverseGeocodeCoordinates,
@@ -22,10 +20,8 @@ import {
   mapSpeechErrorKey,
 } from '../../utils/speechRecognition.js'
 
-const AI_DEBOUNCE_MS = 650
+const TITLE_CLASSIFY_DEBOUNCE_MS = 300
 const MIN_TITLE_FOR_AI = 4
-const MIN_DESCRIPTION_FOR_AI = 10
-const LOW_CONFIDENCE_THRESHOLD = 0.55
 
 const getInitialValues = () => ({
   title: '',
@@ -53,7 +49,7 @@ function mapGeoErrorKey(error) {
   }
 }
 
-function SubmitGrievanceSection() {
+function SubmitGrievanceSection({ onGrievanceSubmitted, onViewStatus } = {}) {
   const { language, t, tCategory, languages } = useLanguage()
   const [values, setValues] = useState(getInitialValues)
   const [errors, setErrors] = useState({})
@@ -64,18 +60,19 @@ function SubmitGrievanceSection() {
   const [hasFormError, setHasFormError] = useState(false)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [isConfirmed, setIsConfirmed] = useState(false)
-  const [categoryManuallySet, setCategoryManuallySet] = useState(false)
-  const [aiState, setAiState] = useState({
-    status: 'idle', // 'idle' | 'loading' | 'suggested' | 'low_confidence' | 'ambiguous' | 'insufficient_evidence' | 'needs_translation' | 'error'
-    suggestedSector: '',
-    candidateSectors: [],
-    recommendedDepartment: '',
-    alternativeDepartments: [],
-    confidence: null,
-    confidenceType: '',
-    detectedLanguage: '',
-    explanation: '',
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+  const [submittedGrievance, setSubmittedGrievance] = useState(null)
+  const [copiedId, setCopiedId] = useState(false)
+  const [titleSuggestion, setTitleSuggestion] = useState({
+    status: 'idle', // 'idle' | 'too_short' | 'loading' | 'suggested' | 'unclear'
+    category: '',
+    confidence: 0,
+    suggestions: [],
+    panelOpen: false,
   })
+  const skipNextTitleSuggestRef = useRef(false)
+  const suggestionSeqRef = useRef(0)
   const [locationState, setLocationState] = useState({
     status: 'idle', // 'idle' | 'loading' | 'success' | 'warning' | 'error'
     messageKey: '',
@@ -93,14 +90,11 @@ function SubmitGrievanceSection() {
   const sectionTopRef = useRef(null)
   const fileInputRef = useRef(null)
   const geocodeAbortRef = useRef(null)
-  const aiAbortRef = useRef(null)
   const recognitionRef = useRef(null)
   const voiceBaseTextRef = useRef('')
   const voiceCapturedTextRef = useRef('')
   const voiceGotSpeechRef = useRef(false)
   const voiceErrorRef = useRef(false)
-  const manualCategoryTextRef = useRef('')
-  const lastAnalyzedTextRef = useRef('')
   const isMountedRef = useRef(true)
   const fieldRefs = {
     title: useRef(null),
@@ -117,7 +111,6 @@ function SubmitGrievanceSection() {
     return () => {
       isMountedRef.current = false
       geocodeAbortRef.current?.abort()
-      aiAbortRef.current?.abort()
       if (recognitionRef.current) {
         try {
           recognitionRef.current.stop()
@@ -148,221 +141,82 @@ function SubmitGrievanceSection() {
     }
   }, [language])
 
-  const runAiAnalysis = async (titleText, descriptionText, { force = false } = {}) => {
-    const trimmedTitle = titleText.trim()
-    const trimmedDescription = descriptionText.trim()
-
-    // Require either a meaningful title or description; when both exist, send
-    // both together so description context always refines the classification.
-    if (
-      trimmedTitle.length < MIN_TITLE_FOR_AI &&
-      trimmedDescription.length < MIN_DESCRIPTION_FOR_AI
-    ) {
-      return
-    }
-
-    const combinedKey = `${trimmedTitle}\n${trimmedDescription}`
-    if (!force && combinedKey === lastAnalyzedTextRef.current) {
-      return
-    }
-
-    aiAbortRef.current?.abort()
-    const controller = new AbortController()
-    aiAbortRef.current = controller
-    lastAnalyzedTextRef.current = combinedKey
-
-    setAiState((prev) => ({
-      ...prev,
-      status: 'loading',
-    }))
-
-    const result = await analyzeGrievanceText(
-      { title: trimmedTitle, description: trimmedDescription },
-      { signal: controller.signal }
-    )
-
-    if (result.aborted || !isMountedRef.current) return
-
-    const keepManualForCurrentText =
-      categoryManuallySet && manualCategoryTextRef.current === combinedKey
-
-    if (!result.ok) {
-      if (!keepManualForCurrentText) {
-        setValues((prev) => ({ ...prev, category: '' }))
-        setCategoryManuallySet(false)
-        manualCategoryTextRef.current = ''
-      }
-      const errorLabel = result.code
-        ? `[${result.code}${result.status ? ` / HTTP ${result.status}` : ''}] ${result.message || ''}`
-        : result.message || ''
-      setAiState({
-        status: 'error',
-        suggestedSector: '',
-        candidateSectors: [],
-        recommendedDepartment: '',
-        alternativeDepartments: [],
-        confidence: null,
-        confidenceType: '',
-        detectedLanguage: '',
-        explanation: errorLabel.trim(),
-      })
-      return
-    }
-
-    const data = result.data || {}
-    const confidence = typeof data.confidence === 'number' ? data.confidence : null
-    const confidenceType = data.confidence_type || ''
-    const recommendedDepartment = data.recommended_department || ''
-    const alternativeDepartments = Array.isArray(data.alternative_departments)
-      ? data.alternative_departments
-      : []
-
-    if (data.language?.requires_translation) {
-      if (!keepManualForCurrentText) {
-        setValues((prev) => ({ ...prev, category: '' }))
-        setCategoryManuallySet(false)
-        manualCategoryTextRef.current = ''
-      }
-      setAiState({
-        status: 'needs_translation',
-        suggestedSector: '',
-        candidateSectors: [],
-        recommendedDepartment: '',
-        alternativeDepartments: [],
-        confidence: null,
-        confidenceType: '',
-        detectedLanguage: data.language.detected_language || data.language.language_code || '',
-        explanation: data.language.explanation || '',
-      })
-      return
-    }
-
-    if (data.category_status === 'ambiguous') {
-      if (!keepManualForCurrentText) {
-        setValues((prev) => ({ ...prev, category: '' }))
-        setCategoryManuallySet(false)
-        manualCategoryTextRef.current = ''
-      }
-      const mappedCandidates = Array.isArray(data.candidate_categories)
-        ? [...new Set(data.candidate_categories.map((cat) => AI_CATEGORY_TO_SECTOR[cat]).filter(Boolean))]
-        : []
-      setAiState({
-        status: 'ambiguous',
-        suggestedSector: '',
-        candidateSectors: mappedCandidates,
-        recommendedDepartment: '',
-        alternativeDepartments,
-        confidence,
-        confidenceType,
-        detectedLanguage: data.language?.detected_language || '',
-        explanation: data.explanation?.category_explanation || '',
-      })
-      return
-    }
-
-    const mappedSector = data.category ? AI_CATEGORY_TO_SECTOR[data.category] || '' : ''
-
-    if (data.category_status !== 'classified' || !mappedSector) {
-      if (!keepManualForCurrentText) {
-        setValues((prev) => ({ ...prev, category: '' }))
-        setCategoryManuallySet(false)
-        manualCategoryTextRef.current = ''
-      }
-      setAiState({
-        status: 'insufficient_evidence',
-        suggestedSector: '',
-        candidateSectors: [],
-        recommendedDepartment: '',
-        alternativeDepartments: [],
-        confidence,
-        confidenceType,
-        detectedLanguage: data.language?.detected_language || '',
-        explanation: data.explanation?.category_explanation || '',
-      })
-      return
-    }
-
-    const isLowConfidence = confidence === null || confidence < LOW_CONFIDENCE_THRESHOLD
-
-    if (isLowConfidence) {
-      if (!keepManualForCurrentText) {
-        setValues((prev) => ({ ...prev, category: '' }))
-        setCategoryManuallySet(false)
-        manualCategoryTextRef.current = ''
-      }
-      setAiState({
-        status: 'low_confidence',
-        suggestedSector: mappedSector,
-        candidateSectors: [mappedSector],
-        recommendedDepartment,
-        alternativeDepartments,
-        confidence,
-        confidenceType,
-        detectedLanguage: data.language?.detected_language || '',
-        explanation: data.explanation?.category_explanation || '',
-      })
-      return
-    }
-
-    if (!keepManualForCurrentText) {
-      setValues((prev) => ({ ...prev, category: mappedSector }))
-      setCategoryManuallySet(false)
-      manualCategoryTextRef.current = ''
-    }
-
-    setAiState({
-      status: 'suggested',
-      suggestedSector: mappedSector,
-      candidateSectors: [mappedSector],
-      recommendedDepartment,
-      alternativeDepartments,
-      confidence,
-      confidenceType,
-      detectedLanguage: data.language?.detected_language || '',
-      explanation: data.explanation?.category_explanation || '',
-    })
-  }
-
-  // Debounced auto-classification when title or description changes.
+  // Debounced semantic category & clickable title suggestions
   useEffect(() => {
-    if (isPreviewOpen) return undefined
-    const trimmedTitle = values.title.trim()
-    const trimmedDescription = values.description.trim()
-
-    if (
-      trimmedTitle.length < MIN_TITLE_FOR_AI &&
-      trimmedDescription.length < MIN_DESCRIPTION_FOR_AI
-    ) {
-      aiAbortRef.current?.abort()
-      lastAnalyzedTextRef.current = ''
-      if (!categoryManuallySet) {
-        setValues((prev) => (prev.category ? { ...prev, category: '' } : prev))
-      }
-      setAiState((prev) =>
-        prev.status === 'idle'
-          ? prev
-          : {
-              status: 'idle',
-              suggestedSector: '',
-              candidateSectors: [],
-              recommendedDepartment: '',
-              alternativeDepartments: [],
-              confidence: null,
-              confidenceType: '',
-              detectedLanguage: '',
-              explanation: '',
-            }
-      )
+    if (skipNextTitleSuggestRef.current) {
+      skipNextTitleSuggestRef.current = false
       return undefined
     }
 
+    const trimmedTitle = values.title.trim()
+    const trimmedDesc = values.description.trim()
+    const requestId = ++suggestionSeqRef.current
+
+    if (!trimmedTitle && !trimmedDesc) {
+      setTitleSuggestion({
+        status: 'idle',
+        category: '',
+        confidence: 0,
+        suggestions: [],
+        panelOpen: false,
+      })
+      setValues((prev) => (prev.category ? { ...prev, category: '' } : prev))
+      return undefined
+    }
+    if (trimmedTitle.length < 3 && trimmedDesc.length < 10) {
+      setTitleSuggestion({
+        status: 'too_short',
+        category: '',
+        confidence: 0,
+        suggestions: [],
+        panelOpen: true,
+      })
+      setValues((prev) => (prev.category ? { ...prev, category: '' } : prev))
+      return undefined
+    }
+
+    setTitleSuggestion((prev) => ({ ...prev, status: 'loading', panelOpen: true }))
+
     const timer = setTimeout(() => {
-      runAiAnalysis(values.title, values.description)
-    }, AI_DEBOUNCE_MS)
+      if (!isMountedRef.current || requestId !== suggestionSeqRef.current) return
+      const res = classifyGrievanceSuggestions(trimmedTitle, trimmedDesc)
+      setTitleSuggestion({
+        status: res.status,
+        category: res.category,
+        confidence: res.confidence,
+        suggestions: res.suggestions || [],
+        panelOpen: true,
+      })
+      if (res.status === 'suggested' && res.category) {
+        setValues((prev) => ({ ...prev, category: res.category }))
+        setErrors((prev) => ({ ...prev, category: '' }))
+      } else {
+        setValues((prev) => (prev.category ? { ...prev, category: '' } : prev))
+      }
+    }, TITLE_CLASSIFY_DEBOUNCE_MS)
 
     return () => clearTimeout(timer)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [values.title, values.description, isPreviewOpen, categoryManuallySet])
+  }, [values.title, values.description])
+
+  const handleSelectTitleSuggestion = (suggestion) => {
+    skipNextTitleSuggestRef.current = true
+    setValues((prev) => ({
+      ...prev,
+      title: suggestion.title,
+      category: suggestion.category,
+    }))
+    setTouched((prev) => ({ ...prev, title: true, category: true }))
+    setErrors((prev) => ({ ...prev, title: '', category: '' }))
+    setHasFormError(false)
+    setIsConfirmed(false)
+    setTitleSuggestion({
+      status: 'suggested',
+      category: suggestion.category,
+      confidence: suggestion.confidence || 0.9,
+      suggestions: [],
+      panelOpen: false,
+    })
+  }
 
   useEffect(() => {
     if (!photoFile) {
@@ -422,28 +276,6 @@ function SubmitGrievanceSection() {
     setValues((prev) => ({ ...prev, [name]: value }))
     setHasFormError(false)
     setIsConfirmed(false)
-    if (name === 'category') {
-      const hasValue = Boolean(value)
-      setCategoryManuallySet(hasValue)
-      manualCategoryTextRef.current = hasValue
-        ? `${values.title.trim()}\n${values.description.trim()}`
-        : ''
-    }
-  }
-
-  const handleApplySuggestedSector = (sector) => {
-    setValues((prev) => ({ ...prev, category: sector }))
-    setCategoryManuallySet(true)
-    manualCategoryTextRef.current = `${values.title.trim()}\n${values.description.trim()}`
-    setHasFormError(false)
-    setIsConfirmed(false)
-    if (aiState.status === 'low_confidence' || aiState.status === 'ambiguous') {
-      setAiState((prev) => ({
-        ...prev,
-        status: 'suggested',
-        suggestedSector: sector,
-      }))
-    }
   }
 
   const handleBlur = (event) => {
@@ -710,7 +542,6 @@ function SubmitGrievanceSection() {
 
   const handleReset = () => {
     geocodeAbortRef.current?.abort()
-    aiAbortRef.current?.abort()
     if (recognitionRef.current) {
       try {
         recognitionRef.current.stop()
@@ -723,32 +554,22 @@ function SubmitGrievanceSection() {
     voiceCapturedTextRef.current = ''
     voiceGotSpeechRef.current = false
     voiceErrorRef.current = false
-    manualCategoryTextRef.current = ''
-    lastAnalyzedTextRef.current = ''
     setValues(getInitialValues())
     setErrors({})
     setTouched({})
     setHasFormError(false)
     setIsPreviewOpen(false)
     setIsConfirmed(false)
-    setCategoryManuallySet(false)
+    setSubmitError('')
+    setSubmittedGrievance(null)
+    setCopiedId(false)
+    setTitleSuggestion({ status: 'idle', category: '' })
     setVoiceState({
       status: 'idle',
       messageKey: '',
       errorDetail: '',
       interimTranscript: '',
       hasVoiceText: false,
-    })
-    setAiState({
-      status: 'idle',
-      suggestedSector: '',
-      candidateSectors: [],
-      recommendedDepartment: '',
-      alternativeDepartments: [],
-      confidence: null,
-      confidenceType: '',
-      detectedLanguage: '',
-      explanation: '',
     })
     setLocationState({ status: 'idle', messageKey: '', messageParams: {}, coords: null })
     handleRemovePhoto()
@@ -885,7 +706,9 @@ function SubmitGrievanceSection() {
     if (invalidFields.length > 0) {
       setIsPreviewOpen(false)
       setHasFormError(true)
-      focusAndScrollTo(fieldRefs[invalidFields[0]].current)
+      const firstInvalidField =
+        invalidFields[0] === 'category' ? 'title' : invalidFields[0]
+      focusAndScrollTo(fieldRefs[firstInvalidField].current)
       return
     }
 
@@ -902,13 +725,64 @@ function SubmitGrievanceSection() {
   }
 
   const handleEditPreview = () => {
+    if (isSubmitting) return
     setIsPreviewOpen(false)
     setIsConfirmed(false)
+    setSubmitError('')
     sectionTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
-  const handleConfirmPreview = () => {
+  const handleConfirmPreview = async () => {
+    if (isSubmitting || submittedGrievance) return
+
+    const validationErrors = validateGrievanceForm(values, t)
+    const invalidFields = invalidFieldOrder.filter((field) => validationErrors[field])
+    if (invalidFields.length > 0 || hasPhotoError) {
+      setIsPreviewOpen(false)
+      setHasFormError(true)
+      return
+    }
+
+    setIsSubmitting(true)
+    setSubmitError('')
+
+    const result = await submitGrievanceRecord({
+      title: values.title,
+      description: values.description,
+      category: values.category,
+      state: values.state,
+      district: values.district,
+      city: values.city,
+      address: values.address,
+      latitude: locationState.coords?.latitude ?? null,
+      longitude: locationState.coords?.longitude ?? null,
+    })
+
+    if (!isMountedRef.current) return
+    setIsSubmitting(false)
+
+    if (!result.ok || !result.grievance) {
+      setSubmitError(result.message || 'Failed to register grievance. Please try again.')
+      return
+    }
+
+    setSubmittedGrievance(result.grievance)
     setIsConfirmed(true)
+    onGrievanceSubmitted?.(result.grievance)
+    sectionTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  const handleCopyTrackingId = async () => {
+    if (!submittedGrievance?.id) return
+    try {
+      await navigator.clipboard.writeText(submittedGrievance.id)
+      setCopiedId(true)
+      setTimeout(() => {
+        if (isMountedRef.current) setCopiedId(false)
+      }, 2000)
+    } catch {
+      setCopiedId(false)
+    }
   }
 
   const renderedLocationMessage = locationState.messageKey
@@ -944,14 +818,6 @@ function SubmitGrievanceSection() {
             <h2 className="dash-preview-title">{values.title.trim()}</h2>
             <p className="dash-track-meta">
               {t('dashboard.table.category')}: {tCategory(values.category)}
-              {aiState.recommendedDepartment &&
-                values.category === aiState.suggestedSector && (
-                  <>
-                    {' '}
-                    &middot; {t('dashboard.submit.ai.recommendedDepartment')}:{' '}
-                    {aiState.recommendedDepartment}
-                  </>
-                )}
             </p>
           </div>
 
@@ -1018,29 +884,87 @@ function SubmitGrievanceSection() {
             )}
           </div>
 
-          <div className="dash-form-actions">
-            <button
-              type="button"
-              className="btn btn-primary btn-action"
-              onClick={handleConfirmPreview}
-            >
-              {t('common.confirm')}
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary btn-action"
-              onClick={handleEditPreview}
-            >
-              {t('common.edit')}
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary btn-action"
-              onClick={handleReset}
-            >
-              {t('common.clearForm')}
-            </button>
-          </div>
+          {submitError && (
+            <div className="dash-error-banner" role="alert">
+              {submitError}
+            </div>
+          )}
+
+          {submittedGrievance ? (
+            <div className="dash-success-card" role="status">
+              <div className="dash-notice dash-notice-confirm">
+                <strong>Your grievance has been registered successfully.</strong>
+              </div>
+              <dl className="dash-detail-grid">
+                <div className="dash-detail-item">
+                  <dt>Grievance Tracking ID</dt>
+                  <dd className="dash-id-cell">{submittedGrievance.id}</dd>
+                </div>
+                <div className="dash-detail-item">
+                  <dt>Grievance Title</dt>
+                  <dd>{submittedGrievance.title}</dd>
+                </div>
+                <div className="dash-detail-item">
+                  <dt>Submission Date</dt>
+                  <dd>{submittedGrievance.submittedDate}</dd>
+                </div>
+                <div className="dash-detail-item">
+                  <dt>Current Status</dt>
+                  <dd>{submittedGrievance.status || 'Submitted'}</dd>
+                </div>
+              </dl>
+              <div className="dash-form-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-action"
+                  onClick={handleCopyTrackingId}
+                >
+                  {copiedId ? 'Copied!' : 'Copy Tracking ID'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-action"
+                  onClick={() => onViewStatus?.(submittedGrievance.id)}
+                >
+                  View Grievance Status
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-action"
+                  onClick={handleReset}
+                >
+                  Submit Another Grievance
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="dash-form-actions">
+              <button
+                type="button"
+                className="btn btn-primary btn-action"
+                disabled={isSubmitting}
+                onClick={handleConfirmPreview}
+              >
+                {isSubmitting ? 'Submitting...' : t('common.confirm')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-action"
+                disabled={isSubmitting}
+                onClick={handleEditPreview}
+              >
+                {t('common.edit')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-action"
+                disabled={isSubmitting}
+                onClick={handleReset}
+              >
+                {t('common.clearForm')}
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         <div className="dash-panel">
@@ -1051,65 +975,80 @@ function SubmitGrievanceSection() {
           )}
 
           <form className="dash-form" onSubmit={handleSubmit} noValidate>
-            <div className="dash-form-grid-2">
-              <div className="auth-field">
-                <label className="auth-label" htmlFor="grievance-title">
-                  {t('dashboard.submit.titleLabel')}
-                  <span className="auth-required" aria-hidden="true">*</span>
-                </label>
-                <input
-                  ref={fieldRefs.title}
-                  id="grievance-title"
-                  name="title"
-                  type="text"
-                  className={`auth-input${visibleErrors.title ? ' auth-input-invalid' : ''}`}
-                  value={values.title}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  placeholder={t('dashboard.submit.titlePlaceholder')}
-                  aria-invalid={visibleErrors.title ? 'true' : 'false'}
-                  aria-describedby={visibleErrors.title ? 'grievance-title-error' : undefined}
-                />
-                {visibleErrors.title && (
-                  <p id="grievance-title-error" className="auth-error" role="alert">
-                    {visibleErrors.title}
-                  </p>
-                )}
-              </div>
-
-              <div className="auth-field">
-                <label className="auth-label" htmlFor="grievance-category">
-                  {t('dashboard.submit.categoryLabel')}
-                  {aiState.suggestedSector &&
-                    values.category === aiState.suggestedSector && (
-                      <span className="dash-ai-inline-badge">{t('dashboard.submit.ai.badge')}</span>
-                    )}
-                  <span className="auth-required" aria-hidden="true">*</span>
-                </label>
-                <select
-                  ref={fieldRefs.category}
-                  id="grievance-category"
-                  name="category"
-                  className={`auth-input${visibleErrors.category ? ' auth-input-invalid' : ''}`}
-                  value={values.category}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  aria-invalid={visibleErrors.category ? 'true' : 'false'}
-                  aria-describedby={visibleErrors.category ? 'grievance-category-error' : undefined}
-                >
-                  <option value="">{t('dashboard.submit.categoryPlaceholder')}</option>
-                  {GRIEVANCE_CATEGORIES.map((category) => (
-                    <option key={category} value={category}>
-                      {tCategory(category)}
-                    </option>
-                  ))}
-                </select>
-                {visibleErrors.category && (
-                  <p id="grievance-category-error" className="auth-error" role="alert">
-                    {visibleErrors.category}
-                  </p>
-                )}
-              </div>
+            <div className="auth-field">
+              <label className="auth-label" htmlFor="grievance-title">
+                {t('dashboard.submit.titleLabel')}
+                <span className="auth-required" aria-hidden="true">*</span>
+              </label>
+              <input
+                ref={fieldRefs.title}
+                id="grievance-title"
+                name="title"
+                type="text"
+                className={`auth-input${visibleErrors.title ? ' auth-input-invalid' : ''}`}
+                value={values.title}
+                onChange={handleChange}
+                onBlur={handleBlur}
+                placeholder={t('dashboard.submit.titlePlaceholder')}
+                aria-invalid={visibleErrors.title ? 'true' : 'false'}
+                aria-describedby={visibleErrors.title ? 'grievance-title-error' : undefined}
+              />
+              {visibleErrors.title && (
+                <p id="grievance-title-error" className="auth-error" role="alert">
+                  {visibleErrors.title}
+                </p>
+              )}
+              {titleSuggestion.status !== 'idle' && (
+                <div className="dash-title-suggestion" aria-live="polite">
+                  {titleSuggestion.status === 'loading' && (
+                    <span className="dash-ai-loading-row dash-ai-meta">
+                      <span className="dash-spinner-dark" aria-hidden="true" />
+                      Analyzing title to identify category...
+                    </span>
+                  )}
+                  {(titleSuggestion.status === 'too_short' ||
+                    titleSuggestion.status === 'unclear') && (
+                    <span className="dash-ai-meta">
+                      Enter more details to identify the grievance category.
+                    </span>
+                  )}
+                  {titleSuggestion.status === 'suggested' && titleSuggestion.category && (
+                    <>
+                      <div className="dash-title-suggestion-row">
+                        <span className="dash-ai-inline-badge">AI Suggested Category</span>
+                        <strong>{tCategory(titleSuggestion.category)}</strong>
+                      </div>
+                      {titleSuggestion.panelOpen && titleSuggestion.suggestions.length > 0 && (
+                        <ul
+                          className="dash-title-autocomplete"
+                          role="listbox"
+                          aria-label="Suggested grievance titles"
+                        >
+                          {titleSuggestion.suggestions.map((item) => (
+                            <li key={`${item.category}-${item.title}`}>
+                              <button
+                                type="button"
+                                className="dash-title-autocomplete-btn"
+                                onClick={() => handleSelectTitleSuggestion(item)}
+                              >
+                                <span className="dash-title-autocomplete-text">{item.title}</span>
+                                <span className="dash-ai-inline-badge">
+                                  {tCategory(item.category)}
+                                </span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+              {visibleErrors.category && (
+                <p id="grievance-category-error" className="auth-error" role="alert">
+                  Enter more details in the Grievance Title so a category can be identified.
+                </p>
+              )}
             </div>
 
             <div className="auth-field">
@@ -1240,160 +1179,6 @@ function SubmitGrievanceSection() {
                 )}
               </div>
             </div>
-
-            {aiState.status !== 'idle' && (
-              <div
-                className={`dash-ai-panel dash-ai-${aiState.status}`}
-                role={aiState.status === 'error' ? 'alert' : 'status'}
-              >
-                <div className="dash-ai-header">
-                  <span className="dash-ai-badge">{t('dashboard.submit.ai.badge')}</span>
-                  <span className="dash-ai-title">{t('dashboard.submit.ai.sectionTitle')}</span>
-                </div>
-
-                {aiState.status === 'loading' && (
-                  <p className="dash-ai-text dash-ai-loading-row">
-                    <span className="dash-spinner dash-spinner-dark" aria-hidden="true" />
-                    <span>{t('dashboard.submit.ai.analyzing')}</span>
-                  </p>
-                )}
-
-                {aiState.status === 'suggested' && (
-                  <div className="dash-ai-body">
-                    <p className="dash-ai-text">
-                      <strong>{tCategory(aiState.suggestedSector)}</strong>
-                      {aiState.recommendedDepartment && (
-                        <>
-                          {' '}
-                          &mdash; {t('dashboard.submit.ai.recommendedDepartment')}:{' '}
-                          <strong>{aiState.recommendedDepartment}</strong>
-                        </>
-                      )}
-                    </p>
-                    {aiState.confidence !== null && (
-                      <p className="dash-ai-meta">
-                        {t('dashboard.submit.ai.confidenceLabel')}:{' '}
-                        <strong>{Math.round(aiState.confidence * 100)}%</strong> (
-                        {t('dashboard.submit.ai.heuristicNote')})
-                      </p>
-                    )}
-                    {categoryManuallySet && values.category !== aiState.suggestedSector ? (
-                      <div className="dash-ai-actions">
-                        <p className="dash-ai-meta">
-                          {t('dashboard.submit.ai.manualOverride', {
-                            sector: tCategory(aiState.suggestedSector),
-                          })}
-                        </p>
-                        <button
-                          type="button"
-                          className="dash-ai-chip-btn"
-                          onClick={() => handleApplySuggestedSector(aiState.suggestedSector)}
-                        >
-                          {t('dashboard.submit.ai.useSuggestionBtn')}
-                        </button>
-                      </div>
-                    ) : (
-                      <p className="dash-ai-meta">{t('dashboard.submit.ai.autoApplied')}</p>
-                    )}
-                  </div>
-                )}
-
-                {aiState.status === 'low_confidence' && (
-                  <div className="dash-ai-body">
-                    <p className="dash-ai-text">
-                      {t('dashboard.submit.ai.lowConfidence', {
-                        sector: tCategory(aiState.suggestedSector),
-                      })}
-                    </p>
-                    {aiState.recommendedDepartment && (
-                      <p className="dash-ai-meta">
-                        {t('dashboard.submit.ai.recommendedDepartment')}:{' '}
-                        <strong>{aiState.recommendedDepartment}</strong>
-                      </p>
-                    )}
-                    {aiState.confidence !== null && (
-                      <p className="dash-ai-meta">
-                        {t('dashboard.submit.ai.confidenceLabel')}:{' '}
-                        <strong>{Math.round(aiState.confidence * 100)}%</strong> (
-                        {t('dashboard.submit.ai.heuristicNote')})
-                      </p>
-                    )}
-                    <div className="dash-ai-actions">
-                      <button
-                        type="button"
-                        className="dash-ai-chip-btn"
-                        onClick={() => handleApplySuggestedSector(aiState.suggestedSector)}
-                      >
-                        {t('dashboard.submit.ai.confirmBtn', {
-                          sector: tCategory(aiState.suggestedSector),
-                        })}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {aiState.status === 'ambiguous' && (
-                  <div className="dash-ai-body">
-                    <p className="dash-ai-text">{t('dashboard.submit.ai.ambiguous')}</p>
-                    <div className="dash-ai-actions">
-                      {aiState.candidateSectors.map((sector) => (
-                        <button
-                          key={sector}
-                          type="button"
-                          className="dash-ai-chip-btn"
-                          onClick={() => handleApplySuggestedSector(sector)}
-                        >
-                          {tCategory(sector)}
-                        </button>
-                      ))}
-                    </div>
-                    {aiState.alternativeDepartments.length > 0 && (
-                      <p className="dash-ai-meta">
-                        {t('dashboard.submit.ai.recommendedDepartment')}:{' '}
-                        {aiState.alternativeDepartments.join(', ')}
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {aiState.status === 'insufficient_evidence' && (
-                  <p className="dash-ai-text">
-                    {t('dashboard.submit.ai.insufficientEvidence')}
-                  </p>
-                )}
-
-                {aiState.status === 'needs_translation' && (
-                  <p className="dash-ai-text">
-                    {t('dashboard.submit.ai.needsTranslation', {
-                      language: aiState.detectedLanguage || 'non-English',
-                    })}
-                  </p>
-                )}
-
-                {aiState.status === 'error' && (
-                  <div className="dash-ai-body">
-                    <p className="dash-ai-text">{t('dashboard.submit.ai.unavailable')}</p>
-                    {aiState.explanation && (
-                      <p className="dash-ai-meta">
-                        <strong>{t('dashboard.submit.ai.errorDetailLabel')}</strong>{' '}
-                        {aiState.explanation}
-                      </p>
-                    )}
-                    <div className="dash-ai-actions">
-                      <button
-                        type="button"
-                        className="dash-ai-chip-btn"
-                        onClick={() =>
-                          runAiAnalysis(values.title, values.description, { force: true })
-                        }
-                      >
-                        {t('dashboard.submit.ai.retryBtn')}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
 
             <fieldset className="dash-fieldset">
               <legend className="dash-legend">{t('dashboard.submit.locationLegend')}</legend>

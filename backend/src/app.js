@@ -8,14 +8,19 @@ import assignmentRoutes from './routes/assignment.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import complaintRoutes from './routes/complaint.routes.js';
 import departmentRoutes from './routes/department.routes.js';
+import hodDashboardRoutes from './routes/hodDashboard.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
 import officerRoutes from './routes/officer.routes.js';
+import officialDashboardRoutes from './routes/officialDashboard.routes.js';
+import sachivalayamRoutes from './routes/sachivalayam.routes.js';
 import { errorHandler, notFoundHandler } from './utils/errors.js';
 
 const app = express();
 app.disable('x-powered-by');
 
-const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:5173')
+const allowedOrigins = (
+  process.env.FRONTEND_URL || 'http://localhost:5173,http://127.0.0.1:5173'
+)
   .split(',')
   .map((o) => o.trim())
   .filter(Boolean);
@@ -34,7 +39,7 @@ app.use(
     allowedHeaders: ['Content-Type', 'Authorization'],
   })
 );
-app.use(express.json({ limit: '100kb' }));
+app.use(express.json({ limit: '1mb' }));
 
 const authRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
@@ -91,6 +96,9 @@ app.use('/api/officers', officerRoutes);
 app.use('/api/departments', departmentRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/sachivalayams', sachivalayamRoutes);
+app.use('/api/official', officialDashboardRoutes);
+app.use('/api/hod', hodDashboardRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

@@ -1,9 +1,14 @@
-import { useState } from 'react'
-import { SAMPLE_GRIEVANCES } from '../../data/sampleGrievances.js'
+import { useEffect, useState } from 'react'
+import { DEMO_RESOLVED_GRIEVANCE } from '../../data/demoResolvedGrievance.js'
 import { useLanguage } from '../../i18n/LanguageContext.jsx'
+import {
+  fetchGrievanceHistoryRecord,
+  fetchMyGrievanceRecords,
+} from '../../utils/grievanceApi.js'
 import LanguageSwitcher from '../LanguageSwitcher.jsx'
 import DashboardOverview from './DashboardOverview.jsx'
 import GrievanceDetailModal from './GrievanceDetailModal.jsx'
+import KnowYourSachivalayamSection from './KnowYourSachivalayamSection.jsx'
 import MyGrievancesSection from './MyGrievancesSection.jsx'
 import ProfileSection from './ProfileSection.jsx'
 import SubmitGrievanceSection from './SubmitGrievanceSection.jsx'
@@ -15,6 +20,7 @@ const NAV_ITEMS = [
   { key: 'submit', labelKey: 'nav.submitGrievance', icon: 'plus' },
   { key: 'grievances', labelKey: 'nav.myGrievances', icon: 'list' },
   { key: 'track', labelKey: 'nav.trackStatus', icon: 'search' },
+  { key: 'sachivalayam', label: 'Know Your Sachivalayam', icon: 'building' },
   { key: 'profile', labelKey: 'nav.profile', icon: 'user' },
 ]
 
@@ -72,6 +78,12 @@ function NavIcon({ name }) {
           <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" />
         </svg>
       )
+    case 'building':
+      return (
+        <svg {...props}>
+          <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4M9 10h1M14 10h1M9 14h1M14 14h1" />
+        </svg>
+      )
     case 'logout':
       return (
         <svg {...props}>
@@ -85,17 +97,52 @@ function NavIcon({ name }) {
   }
 }
 
-function CitizenDashboard({ onNavigateHome }) {
+function CitizenDashboard({ onNavigateHome, onLogout }) {
   const { t } = useLanguage()
   const [activeSection, setActiveSection] = useState('overview')
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [grievances, setGrievances] = useState([DEMO_RESOLVED_GRIEVANCE])
   const [selectedGrievance, setSelectedGrievance] = useState(null)
   const [trackQuery, setTrackQuery] = useState('')
+
+  useEffect(() => {
+    let active = true
+    fetchMyGrievanceRecords().then((res) => {
+      if (active && res.ok) {
+        const withoutDup = res.grievances.filter(
+          (g) => g.id !== DEMO_RESOLVED_GRIEVANCE.id
+        )
+        setGrievances([...withoutDup, DEMO_RESOLVED_GRIEVANCE])
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const handleSelectSection = (sectionKey) => {
     setActiveSection(sectionKey)
     setSidebarOpen(false)
     window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const handleGrievanceSubmitted = (newGrievance) => {
+    setGrievances((prev) => [newGrievance, ...prev.filter((g) => g.id !== newGrievance.id)])
+  }
+
+  const handleViewStatusFromSubmit = (trackingId) => {
+    setTrackQuery(trackingId)
+    handleSelectSection('track')
+  }
+
+  const handleViewGrievance = async (item) => {
+    setSelectedGrievance(item)
+    const histRes = await fetchGrievanceHistoryRecord(item.dbId)
+    if (histRes.ok && Array.isArray(histRes.history) && histRes.history.length > 0) {
+      setSelectedGrievance((prev) =>
+        prev && prev.id === item.id ? { ...prev, updates: histRes.history } : prev
+      )
+    }
   }
 
   const handleTrackFromDetail = (grievanceId) => {
@@ -175,7 +222,7 @@ function CitizenDashboard({ onNavigateHome }) {
                   aria-current={isActive ? 'page' : undefined}
                 >
                   <NavIcon name={item.icon} />
-                  <span>{t(item.labelKey)}</span>
+                  <span>{item.label || t(item.labelKey)}</span>
                 </button>
               )
             })}
@@ -185,7 +232,11 @@ function CitizenDashboard({ onNavigateHome }) {
             <button
               type="button"
               className="dash-nav-item dash-nav-logout"
-              onClick={onNavigateHome}
+              onClick={() => {
+                if (window.confirm('Are you sure you want to log out?')) {
+                  onLogout ? onLogout() : onNavigateHome()
+                }
+              }}
             >
               <NavIcon name="logout" />
               <span>{t('nav.logout')}</span>
@@ -196,26 +247,32 @@ function CitizenDashboard({ onNavigateHome }) {
         <main className="dash-main">
           {activeSection === 'overview' && (
             <DashboardOverview
-              grievances={SAMPLE_GRIEVANCES}
+              grievances={grievances}
               onSelectSection={handleSelectSection}
-              onViewGrievance={setSelectedGrievance}
+              onViewGrievance={handleViewGrievance}
             />
           )}
-          {activeSection === 'submit' && <SubmitGrievanceSection />}
+          {activeSection === 'submit' && (
+            <SubmitGrievanceSection
+              onGrievanceSubmitted={handleGrievanceSubmitted}
+              onViewStatus={handleViewStatusFromSubmit}
+            />
+          )}
           {activeSection === 'grievances' && (
             <MyGrievancesSection
-              grievances={SAMPLE_GRIEVANCES}
-              onViewGrievance={setSelectedGrievance}
+              grievances={grievances}
+              onViewGrievance={handleViewGrievance}
             />
           )}
           {activeSection === 'track' && (
             <TrackStatusSection
-              grievances={SAMPLE_GRIEVANCES}
+              grievances={grievances}
               initialQuery={trackQuery}
             />
           )}
+          {activeSection === 'sachivalayam' && <KnowYourSachivalayamSection />}
           {activeSection === 'profile' && (
-            <ProfileSection onNavigateHome={onNavigateHome} />
+            <ProfileSection onNavigateHome={onNavigateHome} onLogout={onLogout} />
           )}
         </main>
       </div>

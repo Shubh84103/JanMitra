@@ -1,8 +1,51 @@
 import { useLanguage } from '../../i18n/LanguageContext.jsx'
 import LanguageSwitcher from '../LanguageSwitcher.jsx'
 
-function ProfileSection({ onNavigateHome }) {
+const DEFAULT_DEMO_PROFILE = {
+  fullName: 'Ravi Kumar',
+  phone: '9876543210',
+  email: 'ravi.kumar@example.com',
+  accountType: 'Citizen',
+  accountStatus: 'Active',
+  backendConnection: 'Prototype Mode',
+}
+
+function getStoredCitizenProfile() {
+  try {
+    const raw = sessionStorage.getItem('janmitra_user')
+    const user = raw ? JSON.parse(raw) : null
+    return {
+      fullName: user?.full_name || user?.fullName || DEFAULT_DEMO_PROFILE.fullName,
+      phone: user?.phone || DEFAULT_DEMO_PROFILE.phone,
+      email: user?.email || DEFAULT_DEMO_PROFILE.email,
+      accountType: DEFAULT_DEMO_PROFILE.accountType,
+      accountStatus: user?.status || DEFAULT_DEMO_PROFILE.accountStatus,
+      backendConnection: user?.demoMode === false ? 'Connected' : DEFAULT_DEMO_PROFILE.backendConnection,
+    }
+  } catch {
+    return DEFAULT_DEMO_PROFILE
+  }
+}
+
+function getInitials(name) {
+  const parts = String(name || 'RK')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+  if (parts.length === 0) return 'JM'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
+}
+
+function ProfileSection({ onNavigateHome, onLogout }) {
   const { t } = useLanguage()
+  const profile = getStoredCitizenProfile()
+
+  const handleLogoutClick = () => {
+    const confirmed = window.confirm('Are you sure you want to log out?')
+    if (!confirmed) return
+    onLogout?.()
+  }
 
   return (
     <div className="dash-section">
@@ -15,30 +58,40 @@ function ProfileSection({ onNavigateHome }) {
       <div className="dash-panel dash-profile-card">
         <div className="dash-profile-header">
           <div className="dash-profile-avatar" aria-hidden="true">
-            JM
+            {getInitials(profile.fullName)}
           </div>
           <div>
-            <h2 className="dash-panel-title">{t('dashboard.profile.displayName')}</h2>
-            <p className="dash-panel-subtitle">{t('dashboard.profile.accountType')}</p>
+            <h2 className="dash-panel-title">{profile.fullName}</h2>
+            <p className="dash-panel-subtitle">
+              {profile.accountType} &middot; {profile.accountStatus}
+            </p>
           </div>
         </div>
 
         <dl className="dash-detail-grid">
           <div className="dash-detail-item">
             <dt>{t('dashboard.profile.fullName')}</dt>
-            <dd>{t('dashboard.profile.notAvailable')}</dd>
+            <dd>{profile.fullName}</dd>
           </div>
           <div className="dash-detail-item">
             <dt>{t('dashboard.profile.mobileNumber')}</dt>
-            <dd>{t('dashboard.profile.notAvailable')}</dd>
+            <dd>{profile.phone}</dd>
           </div>
           <div className="dash-detail-item">
             <dt>{t('dashboard.profile.emailAddress')}</dt>
-            <dd>{t('dashboard.profile.notAvailable')}</dd>
+            <dd>{profile.email}</dd>
+          </div>
+          <div className="dash-detail-item">
+            <dt>Account Type</dt>
+            <dd>{profile.accountType}</dd>
+          </div>
+          <div className="dash-detail-item">
+            <dt>Account Status</dt>
+            <dd>{profile.accountStatus}</dd>
           </div>
           <div className="dash-detail-item">
             <dt>{t('dashboard.profile.backendConnection')}</dt>
-            <dd>{t('dashboard.profile.pendingIntegration')}</dd>
+            <dd>{profile.backendConnection}</dd>
           </div>
         </dl>
 
@@ -50,11 +103,14 @@ function ProfileSection({ onNavigateHome }) {
           <LanguageSwitcher id="profile-language-switcher" showLabel />
         </div>
 
-        <div className="dash-notice dash-notice-info">
-          {t('dashboard.profile.note')}
-        </div>
-
         <div className="dash-form-actions">
+          <button
+            type="button"
+            className="btn btn-primary btn-action"
+            onClick={handleLogoutClick}
+          >
+            {t('nav.logout')}
+          </button>
           <button
             type="button"
             className="btn btn-secondary btn-action"
