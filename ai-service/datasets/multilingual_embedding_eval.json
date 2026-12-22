@@ -1,0 +1,103 @@
+{
+  "description": "Multilingual duplicate detection evaluation set covering English, Telugu, Hindi, cross-lingual equivalents, misleading keyword overlap, and geographically separated duplicates.",
+  "cases": [
+    {
+      "id": "EN-P1",
+      "group": "english_paraphrase",
+      "label": true,
+      "new": { "title": "Huge hole beside government hospital", "description": "There is a huge hole on the road beside the government hospital.", "category": "Roads and Infrastructure", "latitude": 17.3852, "longitude": 78.4869, "submitted_at": "2026-12-22T10:00:00Z" },
+      "existing": { "id": "E-EN-1", "title": "Large pothole near Government Hospital", "description": "Large pothole near Government Hospital.", "category": "Roads and Infrastructure", "status": "pending", "latitude": 17.3850, "longitude": 78.4867, "submitted_at": "2026-12-21T10:00:00Z" }
+    },
+    {
+      "id": "EN-P2",
+      "group": "english_paraphrase",
+      "label": true,
+      "new": { "title": "Uncollected trash pile near bus stop", "description": "Garbage accumulating near the bus stop creating foul smell.", "category": "Sanitation", "latitude": 17.3901, "longitude": 78.4911, "submitted_at": "2026-12-22T10:00:00Z" },
+      "existing": { "id": "E-EN-2", "title": "Overflowing garbage bin at bus stop", "description": "Waste accumulated beside the bus stop shelter.", "category": "Sanitation", "status": "in_progress", "latitude": 17.3900, "longitude": 78.4910, "submitted_at": "2026-12-21T10:00:00Z" }
+    },
+    {
+      "id": "TE-P1",
+      "group": "telugu_paraphrase",
+      "label": true,
+      "new": { "title": "ప్రభుత్వ ఆస్పత్రి వద్ద పెద్ద గుంత", "description": "ప్రభుత్వ ఆస్పత్రి పక్కన రోడ్డులో పెద్ద గుంత ఉంది.", "category": "Roads and Infrastructure", "latitude": 17.3851, "longitude": 78.4868, "submitted_at": "2026-12-22T10:00:00Z" },
+      "existing": { "id": "E-TE-1", "title": "ప్రభుత్వ ఆస్పత్రి దగ్గర రోడ్డు గుంత", "description": "ప్రభుత్వ ఆస్పత్రి దగ్గర రోడ్డుపై పెద్ద గుంత ప్రమాదకరంగా ఉంది.", "category": "Roads and Infrastructure", "status": "submitted", "latitude": 17.3850, "longitude": 78.4867, "submitted_at": "2026-12-21T10:00:00Z" }
+    },
+    {
+      "id": "TE-P2",
+      "group": "telugu_paraphrase",
+      "label": true,
+      "new": { "title": "బస్సు స్టాప్ దగ్గర చెత్త", "description": "బస్సు స్టాప్ వద్ద చెత్త పేరుకుపోయింది దుర్వాసన వస్తోంది.", "category": "Sanitation", "latitude": 17.3901, "longitude": 78.4911, "submitted_at": "2026-12-22T10:00:00Z" },
+      "existing": { "id": "E-TE-2", "title": "బస్సు స్టాప్ వద్ద చెత్త కుప్ప", "description": "బస్సు స్టాప్ దగ్గర చెత్త తొలగించలేదు.", "category": "Sanitation", "status": "pending", "latitude": 17.3900, "longitude": 78.4910, "submitted_at": "2026-12-21T10:00:00Z" }
+    },
+    {
+      "id": "HI-P1",
+      "group": "hindi_paraphrase",
+      "label": true,
+      "new": { "title": "सरकारी अस्पताल के पास बड़ा गड्ढा", "description": "सरकारी अस्पताल के बगल में सड़क पर बड़ा गड्ढा है।", "category": "Roads and Infrastructure", "latitude": 28.6140, "longitude": 77.2091, "submitted_at": "2026-12-22T10:00:00Z" },
+      "existing": { "id": "E-HI-1", "title": "सरकारी अस्पताल के पास सड़क गड्ढा", "description": "सरकारी अस्पताल के पास सड़क में गहरा गड्ढा है।", "category": "Roads and Infrastructure", "status": "pending", "latitude": 28.6139, "longitude": 77.2090, "submitted_at": "2026-12-21T10:00:00Z" }
+    },
+    {
+      "id": "HI-P2",
+      "group": "hindi_paraphrase",
+      "label": true,
+      "new": { "title": "बस स्टॉप पर कचरा जमा", "description": "बस स्टॉप के पास कचरा जमा हो गया है और गंदगी है।", "category": "Sanitation", "latitude": 28.6150, "longitude": 77.2100, "submitted_at": "2026-12-22T10:00:00Z" },
+      "existing": { "id": "E-HI-2", "title": "बस स्टॉप के पास कूड़ा", "description": "बस स्टॉप पर कचरा नहीं उठाया गया है।", "category": "Sanitation", "status": "submitted", "latitude": 28.6149, "longitude": 77.2099, "submitted_at": "2026-12-21T10:00:00Z" }
+    },
+    {
+      "id": "XL-EN-TE-1",
+      "group": "en_vs_te",
+      "label": true,
+      "new": { "title": "ప్రభుత్వ ఆస్పత్రి వద్ద పెద్ద గుంత", "description": "ప్రభుత్వ ఆస్పత్రి పక్కన రోడ్డులో పెద్ద గుంత ఉంది.", "category": "Roads and Infrastructure", "latitude": 17.3851, "longitude": 78.4868, "submitted_at": "2026-12-22T10:00:00Z" },
+      "existing": { "id": "E-XL-1", "title": "Large pothole near Government Hospital", "description": "Big pothole on the road beside the government hospital.", "category": "Roads and Infrastructure", "status": "pending", "latitude": 17.3850, "longitude": 78.4867, "submitted_at": "2026-12-21T10:00:00Z" }
+    },
+    {
+      "id": "XL-EN-TE-2",
+      "group": "en_vs_te",
+      "label": true,
+      "new": { "title": "బస్సు స్టాప్ దగ్గర చెత్త", "description": "బస్సు స్టాప్ వద్ద చెత్త పేరుకుపోయింది.", "category": "Sanitation", "latitude": 17.3901, "longitude": 78.4911, "submitted_at": "2026-12-22T10:00:00Z" },
+      "existing": { "id": "E-XL-2", "title": "Garbage near bus stop", "description": "Garbage accumulating beside the bus stop.", "category": "Sanitation", "status": "pending", "latitude": 17.3900, "longitude": 78.4910, "submitted_at": "2026-12-21T10:00:00Z" }
+    },
+    {
+      "id": "XL-EN-HI-1",
+      "group": "en_vs_hi",
+      "label": true,
+      "new": { "title": "सरकारी अस्पताल के पास बड़ा गड्ढा", "description": "सरकारी अस्पताल के बगल में सड़क पर बड़ा गड्ढा है।", "category": "Roads and Infrastructure", "latitude": 28.6140, "longitude": 77.2091, "submitted_at": "2026-12-22T10:00:00Z" },
+      "existing": { "id": "E-XL-3", "title": "Large pothole near Government Hospital", "description": "Huge hole on the road beside the government hospital.", "category": "Roads and Infrastructure", "status": "pending", "latitude": 28.6139, "longitude": 77.2090, "submitted_at": "2026-12-21T10:00:00Z" }
+    },
+    {
+      "id": "XL-EN-HI-2",
+      "group": "en_vs_hi",
+      "label": true,
+      "new": { "title": "बस स्टॉप के पास कचरा जमा", "description": "बस स्टॉप के पास कचरा जमा है।", "category": "Sanitation", "latitude": 28.6150, "longitude": 77.2100, "submitted_at": "2026-12-22T10:00:00Z" },
+      "existing": { "id": "E-XL-4", "title": "Garbage accumulating near bus stop", "description": "Waste piled up beside the bus stop.", "category": "Sanitation", "status": "in_progress", "latitude": 28.6149, "longitude": 77.2099, "submitted_at": "2026-12-21T10:00:00Z" }
+    },
+    {
+      "id": "DIFF-ISSUE-1",
+      "group": "similar_wording_different_problem",
+      "label": false,
+      "new": { "title": "Garbage near Government Hospital", "description": "Garbage accumulating beside the government hospital gate.", "category": "Sanitation", "latitude": 17.3851, "longitude": 78.4868, "submitted_at": "2026-12-22T10:00:00Z" },
+      "existing": { "id": "E-DIFF-1", "title": "Large pothole near Government Hospital", "description": "Large pothole on the road beside the government hospital gate.", "category": "Roads and Infrastructure", "status": "pending", "latitude": 17.3850, "longitude": 78.4867, "submitted_at": "2026-12-21T10:00:00Z" }
+    },
+    {
+      "id": "DIFF-ISSUE-2",
+      "group": "similar_wording_different_problem",
+      "label": false,
+      "new": { "title": "Streetlight dark near bus stop", "description": "Streetlight pole is not working near the central bus stop.", "category": "Electricity", "latitude": 17.3901, "longitude": 78.4911, "submitted_at": "2026-12-22T10:00:00Z" },
+      "existing": { "id": "E-DIFF-2", "title": "Garbage bin full near bus stop", "description": "Garbage accumulating beside the central bus stop.", "category": "Sanitation", "status": "pending", "latitude": 17.3900, "longitude": 78.4910, "submitted_at": "2026-12-21T10:00:00Z" }
+    },
+    {
+      "id": "DIFF-LOC-1",
+      "group": "same_problem_different_location",
+      "label": false,
+      "new": { "title": "Large pothole near Government Hospital", "description": "Large pothole on the road beside Government Hospital.", "category": "Roads and Infrastructure", "latitude": 17.5150, "longitude": 78.6250, "submitted_at": "2026-12-22T10:00:00Z" },
+      "existing": { "id": "E-LOC-1", "title": "Large pothole near Government Hospital", "description": "Large pothole on the road beside Government Hospital.", "category": "Roads and Infrastructure", "status": "pending", "latitude": 17.3850, "longitude": 78.4867, "submitted_at": "2026-12-21T10:00:00Z" }
+    },
+    {
+      "id": "DIFF-LOC-2",
+      "group": "same_problem_different_location",
+      "label": false,
+      "new": { "title": "Garbage near bus stop", "description": "Garbage accumulating near bus stop.", "category": "Sanitation", "latitude": 19.0760, "longitude": 72.8777, "submitted_at": "2026-12-22T10:00:00Z" },
+      "existing": { "id": "E-LOC-2", "title": "Garbage near bus stop", "description": "Garbage accumulating near bus stop.", "category": "Sanitation", "status": "pending", "latitude": 17.3850, "longitude": 78.4867, "submitted_at": "2026-12-21T10:00:00Z" }
+    }
+  ]
+}

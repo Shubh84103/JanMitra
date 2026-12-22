@@ -1,0 +1,359 @@
+{
+  "description": "Explicitly labelled evaluation dataset for JanMitra semantic duplicate detection and suspicious grievance screening. Used strictly for honest precision/recall/F1 measurement.",
+  "duplicate_pairs": [
+    {
+      "id": "DUP-01",
+      "label": true,
+      "new_title": "Huge hole beside government hospital",
+      "new_description": "There is a huge hole on the road beside the government hospital.",
+      "new_category": "Roads and Infrastructure",
+      "new_lat": 17.3852,
+      "new_lon": 78.4869,
+      "new_time": "2026-12-22T10:00:00Z",
+      "existing": {
+        "id": "EX-01",
+        "title": "Large pothole near Government Hospital",
+        "description": "Large pothole near Government Hospital.",
+        "category": "Roads and Infrastructure",
+        "status": "pending",
+        "latitude": 17.3850,
+        "longitude": 78.4867,
+        "submitted_at": "2026-12-21T10:00:00Z"
+      },
+      "note": "Same complaint with different wording (exact user example)."
+    },
+    {
+      "id": "DUP-02",
+      "label": true,
+      "new_title": "Uncollected trash pile near bus stand",
+      "new_description": "Garbage accumulating near the bus stop creating foul smell.",
+      "new_category": "Sanitation",
+      "new_lat": 17.3901,
+      "new_lon": 78.4912,
+      "new_time": "2026-12-22T09:00:00Z",
+      "existing": {
+        "id": "EX-02",
+        "title": "Overflowing garbage bin at bus stop",
+        "description": "Trash and waste accumulated beside the bus stop shelter.",
+        "category": "Sanitation",
+        "status": "in_progress",
+        "latitude": 17.3900,
+        "longitude": 78.4910,
+        "submitted_at": "2026-12-20T09:00:00Z"
+      },
+      "note": "Same issue reported by multiple citizens at same bus stop."
+    },
+    {
+      "id": "DUP-03",
+      "label": true,
+      "new_title": "Water pipe burst in market lane",
+      "new_description": "Broken water pipeline leaking heavily across Main Market Lane.",
+      "new_category": "Water Supply",
+      "new_lat": 17.4401,
+      "new_lon": 78.4985,
+      "new_time": "2026-12-22T08:00:00Z",
+      "existing": {
+        "id": "EX-03",
+        "title": "Pipeline leak on Main Market Lane",
+        "description": "Clean water leakage from a burst pipe on Main Market Lane.",
+        "category": "Water Supply",
+        "status": "pending",
+        "latitude": 17.4399,
+        "longitude": 78.4983,
+        "submitted_at": "2026-12-21T18:00:00Z"
+      },
+      "note": "Water pipe burst paraphrase close distance."
+    },
+    {
+      "id": "DUP-04",
+      "label": true,
+      "new_title": "ప్రభుత్వ ఆస్పత్రి వద్ద పెద్ద గుంత",
+      "new_description": "ప్రభుత్వ ఆస్పత్రి పక్కన రోడ్డులో పెద్ద గుంత ఉంది.",
+      "new_category": "Roads and Infrastructure",
+      "new_lat": 17.3851,
+      "new_lon": 78.4868,
+      "new_time": "2026-12-22T11:00:00Z",
+      "existing": {
+        "id": "EX-04",
+        "title": "ప్రభుత్వ ఆస్పత్రి దగ్గర రోడ్డు గుంత",
+        "description": "ప్రభుత్వ ఆస్పత్రి దగ్గర రోడ్డుపై పెద్ద గుంత ప్రమాదకరంగా ఉంది.",
+        "category": "Roads and Infrastructure",
+        "status": "submitted",
+        "latitude": 17.3850,
+        "longitude": 78.4867,
+        "submitted_at": "2026-12-21T11:00:00Z"
+      },
+      "note": "Telugu duplicate complaint."
+    },
+    {
+      "id": "DUP-05",
+      "label": true,
+      "new_title": "सरकारी अस्पताल के पास बड़ा गड्ढा",
+      "new_description": "सरकारी अस्पताल के बगल में सड़क पर बड़ा गड्ढा है।",
+      "new_category": "Roads and Infrastructure",
+      "new_lat": 28.6140,
+      "new_lon": 77.2091,
+      "new_time": "2026-12-22T12:00:00Z",
+      "existing": {
+        "id": "EX-05",
+        "title": "सरकारी अस्पताल के पास सड़क गड्ढा",
+        "description": "सरकारी अस्पताल के पास सड़क में गहरा गड्ढा है जिससे दुर्घटना का डर है।",
+        "category": "Roads and Infrastructure",
+        "status": "pending",
+        "latitude": 28.6139,
+        "longitude": 77.2090,
+        "submitted_at": "2026-12-20T12:00:00Z"
+      },
+      "note": "Hindi duplicate complaint."
+    },
+    {
+      "id": "DUP-06",
+      "label": true,
+      "new_title": "Street lamps not working on Park Avenue",
+      "new_description": "Four street lights are dark along Park Avenue since yesterday.",
+      "new_category": "Electricity",
+      "new_lat": 18.5205,
+      "new_lon": 73.8568,
+      "new_time": "2026-12-22T19:00:00Z",
+      "existing": {
+        "id": "EX-06",
+        "title": "Streetlight outage at Park Avenue",
+        "description": "Streetlight poles not working along Park Avenue after dusk.",
+        "category": "Electricity",
+        "status": "in_progress",
+        "latitude": 18.5204,
+        "longitude": 73.8567,
+        "submitted_at": "2026-12-21T19:00:00Z"
+      },
+      "note": "Streetlight paraphrase same avenue."
+    },
+    {
+      "id": "NON-01",
+      "label": false,
+      "new_title": "Large pothole near Government Hospital",
+      "new_description": "There is a huge hole on the road beside the government hospital.",
+      "new_category": "Roads and Infrastructure",
+      "new_lat": 17.4850,
+      "new_lon": 78.5900,
+      "new_time": "2026-12-22T10:00:00Z",
+      "existing": {
+        "id": "EX-07",
+        "title": "Large pothole near Government Hospital",
+        "description": "Large pothole near Government Hospital.",
+        "category": "Roads and Infrastructure",
+        "status": "pending",
+        "latitude": 17.3850,
+        "longitude": 78.4867,
+        "submitted_at": "2026-12-21T10:00:00Z"
+      },
+      "note": "Similar complaint from a completely different location (~15.6 km away)."
+    },
+    {
+      "id": "NON-02",
+      "label": false,
+      "new_title": "Garbage pile near Government Hospital",
+      "new_description": "Garbage accumulating near the government hospital gate.",
+      "new_category": "Sanitation",
+      "new_lat": 17.3851,
+      "new_lon": 78.4868,
+      "new_time": "2026-12-22T10:00:00Z",
+      "existing": {
+        "id": "EX-08",
+        "title": "Large pothole near Government Hospital",
+        "description": "Large pothole on the road beside the government hospital.",
+        "category": "Roads and Infrastructure",
+        "status": "pending",
+        "latitude": 17.3850,
+        "longitude": 78.4867,
+        "submitted_at": "2026-12-21T10:00:00Z"
+      },
+      "note": "Unrelated complaint sharing landmark keyword 'Government Hospital'."
+    },
+    {
+      "id": "NON-03",
+      "label": false,
+      "new_title": "Streetlight not working near bus stop",
+      "new_description": "Streetlight pole is completely dark near the central bus stop.",
+      "new_category": "Electricity",
+      "new_lat": 17.3901,
+      "new_lon": 78.4911,
+      "new_time": "2026-12-22T10:00:00Z",
+      "existing": {
+        "id": "EX-09",
+        "title": "Garbage accumulating near bus stop",
+        "description": "Overflowing garbage bin beside the central bus stop.",
+        "category": "Sanitation",
+        "status": "in_progress",
+        "latitude": 17.3900,
+        "longitude": 78.4910,
+        "submitted_at": "2026-12-21T10:00:00Z"
+      },
+      "note": "Unrelated complaint sharing 'bus stop'."
+    },
+    {
+      "id": "NON-04",
+      "label": false,
+      "new_title": "No water supply in Sector 4",
+      "new_description": "Taps are dry with no drinking water in Sector 4.",
+      "new_category": "Water Supply",
+      "new_lat": 12.9720,
+      "new_lon": 77.5950,
+      "new_time": "2026-12-22T10:00:00Z",
+      "existing": {
+        "id": "EX-10",
+        "title": "Frequent power outages in Sector 4",
+        "description": "No electricity supply in Sector 4 since morning.",
+        "category": "Electricity",
+        "status": "pending",
+        "latitude": 12.9716,
+        "longitude": 77.5946,
+        "submitted_at": "2026-12-22T06:00:00Z"
+      },
+      "note": "Unrelated utilities sharing 'Sector 4' and 'no supply'."
+    },
+    {
+      "id": "NON-05",
+      "label": false,
+      "new_title": "Open manhole near school gate",
+      "new_description": "Uncovered manhole missing its lid beside the school entrance.",
+      "new_category": "Public Safety",
+      "new_lat": 13.0830,
+      "new_lon": 80.2710,
+      "new_time": "2026-12-22T10:00:00Z",
+      "existing": {
+        "id": "EX-11",
+        "title": "Blocked drain near school gate",
+        "description": "Stormwater drain clogged with plastic waste near the school gate.",
+        "category": "Sanitation",
+        "status": "pending",
+        "latitude": 13.0827,
+        "longitude": 80.2707,
+        "submitted_at": "2026-12-21T10:00:00Z"
+      },
+      "note": "Different safety hazard vs drainage sharing 'school gate'."
+    },
+    {
+      "id": "NON-06",
+      "label": false,
+      "new_title": "Garbage near market",
+      "new_description": "Waste piled up near the vegetable market.",
+      "new_category": "Sanitation",
+      "new_lat": 19.0760,
+      "new_lon": 72.8777,
+      "new_time": "2026-12-22T10:00:00Z",
+      "existing": {
+        "id": "EX-12",
+        "title": "Garbage near market",
+        "description": "Waste piled up near the vegetable market.",
+        "category": "Sanitation",
+        "status": "pending",
+        "latitude": 17.3850,
+        "longitude": 78.4867,
+        "submitted_at": "2026-12-22T09:00:00Z"
+      },
+      "note": "Identical text reported in different cities (Mumbai vs Hyderabad)."
+    }
+  ],
+  "screening_cases": [
+    {
+      "id": "SCR-GEN-01",
+      "label_suspicious": false,
+      "title": "No water",
+      "description": "No water supply since morning.",
+      "note": "Genuine short complaint with no image."
+    },
+    {
+      "id": "SCR-GEN-02",
+      "label_suspicious": false,
+      "title": "Pothole on main road",
+      "description": "Deep pothole causing bike accidents.",
+      "note": "Genuine complaint without photo."
+    },
+    {
+      "id": "SCR-GEN-03",
+      "label_suspicious": false,
+      "title": "చెత్త సమస్య",
+      "description": "మా వీధిలో చెత్త తొలగించడం లేదు.",
+      "note": "Genuine Telugu complaint."
+    },
+    {
+      "id": "SCR-GEN-04",
+      "label_suspicious": false,
+      "title": "पानी नहीं आ रहा",
+      "description": "सुबह से हमारे मोहल्ले में पानी नहीं आ रहा है।",
+      "note": "Genuine Hindi complaint."
+    },
+    {
+      "id": "SCR-GEN-05",
+      "label_suspicious": false,
+      "title": "Broken streetlight",
+      "description": "Streetlight near Ward 4 park is not working after sunset.",
+      "reporter_history": [
+        { "title": "Garbage bin full", "description": "Garbage not collected in Sector 2 lane.", "submitted_at": "2026-12-21T10:00:00Z" },
+        { "title": "Water leak", "description": "Leaking water pipe near library.", "submitted_at": "2026-12-21T15:00:00Z" }
+      ],
+      "note": "Multiple distinct genuine complaints from one citizen."
+    },
+    {
+      "id": "SCR-GEN-06",
+      "label_suspicious": false,
+      "title": "Blocked drain",
+      "description": "Stormwater drain blocked near Main Market causing waterlogging.",
+      "latitude": 17.3900,
+      "longitude": 78.4900,
+      "city": "Hyderabad",
+      "note": "Consistent GPS and city."
+    },
+    {
+      "id": "SCR-SUS-01",
+      "label_suspicious": true,
+      "title": "asdfghjkl",
+      "description": "qwrtyp zxcvbnm hjklqwerty asdfgh",
+      "note": "Keyboard mash gibberish."
+    },
+    {
+      "id": "SCR-SUS-02",
+      "label_suspicious": true,
+      "title": "test",
+      "description": "test test test test test test",
+      "note": "Repetitive placeholder spam."
+    },
+    {
+      "id": "SCR-SUS-03",
+      "label_suspicious": true,
+      "title": "Win free recharge",
+      "description": "Win free recharge click here https://spam.example.com/prize",
+      "note": "Promotional spam with link."
+    },
+    {
+      "id": "SCR-SUS-04",
+      "label_suspicious": true,
+      "title": "Huge water pipe burst",
+      "description": "Streetlight pole sparking and broken near park entrance.",
+      "claimed_category": "Water Supply",
+      "note": "Substantive title-description mismatch."
+    },
+    {
+      "id": "SCR-SUS-05",
+      "label_suspicious": true,
+      "title": "Repeated pothole",
+      "description": "Large pothole near the central market gate.",
+      "submitted_at": "2026-12-22T12:00:00Z",
+      "reporter_history": [
+        { "title": "Repeated pothole", "description": "Large pothole near the central market gate.", "submitted_at": "2026-12-22T11:50:00Z" },
+        { "title": "Repeated pothole", "description": "Large pothole near the central market gate.", "submitted_at": "2026-12-22T11:55:00Z" }
+      ],
+      "note": "Suspicious repeated near-identical submissions within minutes."
+    },
+    {
+      "id": "SCR-SUS-06",
+      "label_suspicious": true,
+      "title": "Water leak",
+      "description": "Major pipe leakage flooding road in Hyderabad.",
+      "latitude": 28.6139,
+      "longitude": 77.2090,
+      "city": "Hyderabad",
+      "note": "City/GPS mismatch (claims Hyderabad, GPS in Delhi)."
+    }
+  ]
+}

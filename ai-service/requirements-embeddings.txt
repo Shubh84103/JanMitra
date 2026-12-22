@@ -1,0 +1,15 @@
+# Optional multilingual dense embedding dependencies for JanMitra AI Service.
+# Core service (`requirements.txt`) runs cleanly without these using the
+# deterministic TF-IDF + char n-gram + multilingual concept fallback.
+#
+# Compatibility note:
+#   Python 3.11–3.13 has mature prebuilt binary wheels on Windows/Linux.
+#   On Python 3.15 (especially free-threaded 3.15t), verify native cp315 wheels
+#   for torch, numpy, tokenizers, and transformers before installing.
+#
+# Install separately when ready (downloads PyTorch + ~470 MB MiniLM model):
+#   pip install -r requirements-embeddings.txt
+
+sentence-transformers>=3.0.0
+torch>=2.3.0
+numpy>=1.26.0
